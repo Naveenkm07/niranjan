@@ -15,44 +15,55 @@ const toastOptions: ToastOptions = {
     minWidth: '300px',
     maxWidth: '450px',
   },
-  success: {
-    iconTheme: {
-      primary: '#10b981',
-      secondary: '#fff',
-    },
-  },
-  error: {
-    iconTheme: {
-      primary: '#ef4444',
-      secondary: '#fff',
-    },
-  },
   iconTheme: {
     primary: '#3b82f6',
     secondary: '#fff',
   },
 };
 
-interface CustomToastOptions extends ToastOptions {
-  type?: 'success' | 'error' | 'info' | 'warning';
-}
+type ToastType = 'success' | 'error' | 'info' | 'warning';
 
-export function showToast(message: string, options?: CustomToastOptions) {
-  const { type = 'info', ...rest } = options || {};
-  
+export function showToast(message: string, typeOrOptions?: ToastType | { type?: ToastType; [key: string]: unknown }) {
+  let type: ToastType = 'info';
+  let options: Record<string, unknown> = {};
+
+  if (typeof typeOrOptions === 'string') {
+    type = typeOrOptions as ToastType;
+  } else if (typeOrOptions && typeof typeOrOptions === 'object') {
+    type = typeOrOptions.type || 'info';
+    options = typeOrOptions;
+  }
+
+  const baseOptions = { ...toastOptions, ...options };
+
   switch (type) {
     case 'success':
-      return toast.success(message, { ...toastOptions, ...rest });
+      return toast.success(message, {
+        ...baseOptions,
+        iconTheme: {
+          primary: '#10b981',
+          secondary: '#fff',
+        },
+      });
     case 'error':
-      return toast.error(message, { ...toastOptions, ...rest });
+      return toast.error(message, {
+        ...baseOptions,
+        iconTheme: {
+          primary: '#ef4444',
+          secondary: '#fff',
+        },
+      });
     case 'warning':
       return toast(message, {
-        ...toastOptions,
+        ...baseOptions,
         icon: <AlertCircle className="w-5 h-5 text-amber-500" />,
-        ...rest,
+        iconTheme: {
+          primary: '#f59e0b',
+          secondary: '#fff',
+        },
       });
     default:
-      return toast(message, { ...toastOptions, ...rest });
+      return toast(message, baseOptions);
   }
 }
 

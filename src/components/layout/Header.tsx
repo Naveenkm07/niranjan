@@ -13,17 +13,24 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, userType, logout, setCurrentPage } = useAppStore();
 
-  const navItems = [
+  interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  exact?: boolean;
+}
+
+  const navItems: NavItem[] = [
     { href: '/', label: 'Home', icon: Car, exact: true },
-    { href: '/search', label: 'Find Parking', icon: MapPin },
-    { href: '/bookings', label: 'My Bookings', icon: History },
+    { href: '/search', label: 'Find Parking', icon: MapPin, exact: false },
+    { href: '/bookings', label: 'My Bookings', icon: History, exact: false },
   ];
 
-  const ownerNavItems = [
-    { href: '/owner', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/owner/spaces', label: 'My Spaces', icon: Building2 },
-    { href: '/owner/bookings', label: 'Bookings', icon: History },
-    { href: '/owner/analytics', label: 'Analytics', icon: Settings },
+  const ownerNavItems: NavItem[] = [
+    { href: '/owner', label: 'Dashboard', icon: LayoutDashboard, exact: false },
+    { href: '/owner/spaces', label: 'My Spaces', icon: Building2, exact: false },
+    { href: '/owner/bookings', label: 'Bookings', icon: History, exact: false },
+    { href: '/owner/analytics', label: 'Analytics', icon: Settings, exact: false },
   ];
 
   const isActive = (href: string, exact = false) => {

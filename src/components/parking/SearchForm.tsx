@@ -10,7 +10,7 @@ import { VEHICLE_TYPES } from '@/lib/mockData';
 
 interface SearchFormProps {
   initialLocation?: string;
-  initialVehicleType?: VehicleType;
+  initialVehicleType?: VehicleType | 'all';
   initialDate?: Date;
   initialTime?: Date;
   onSearch: (params: {
@@ -35,7 +35,7 @@ export function SearchForm({
   showVehicleType = true,
 }: SearchFormProps) {
   const [location, setLocation] = useState(initialLocation);
-  const [vehicleType, setVehicleType] = useState<VehicleType>(initialVehicleType);
+  const [vehicleType, setVehicleType] = useState<VehicleType | 'all'>(initialVehicleType);
   const [date, setDate] = useState(initialDate || new Date());
   const [time, setTime] = useState(initialTime || new Date());
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -89,7 +89,7 @@ export function SearchForm({
     if (!location.trim()) return;
     onSearch({
       location: location.trim(),
-      vehicleType,
+      vehicleType: vehicleType === 'all' ? 'car' : vehicleType,
       date,
       time,
     });
@@ -150,9 +150,10 @@ export function SearchForm({
             <select
               id="vehicle-type"
               value={vehicleType}
-              onChange={(e) => setVehicleType(e.target.value as VehicleType)}
+              onChange={(e) => setVehicleType(e.target.value as VehicleType | 'all')}
               className="w-full pl-10 pr-4 py-4 text-base bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none cursor-pointer"
             >
+              <option value="all">All Vehicles</option>
               {VEHICLE_TYPES.map((v) => (
                 <option key={v.value} value={v.value}>
                   {v.icon} {v.label}

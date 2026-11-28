@@ -50,7 +50,6 @@ function MapMarker({ space, isSelected, onClick }: MapMarkerProps) {
         className="custom-popup"
         minWidth={240}
         maxWidth={300}
-        onOpen={() => onClick(space)}
       >
         <div className="p-2">
           <h4 className="font-bold text-gray-900 mb-1">{space.name}</h4>

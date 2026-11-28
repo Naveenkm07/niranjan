@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { X, ChevronDown, ChevronUp, Filter, Slider } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { X, ChevronDown, ChevronUp, Filter, Sliders } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -290,7 +290,7 @@ interface RangeSliderProps {
 function RangeSlider({ min, max, values, onChange, step = 1, unit = '' }: RangeSliderProps) {
   const [localValues, setLocalValues] = useState(values);
   const trackRef = useRef<HTMLDivElement>(null);
-  const thumbRefs = useRef<(HTMLDivElement | null)[]>([null, null]);
+  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([null, null]);
   const activeThumb = useRef<-1 | 0 | 1>(-1);
 
   useEffect(() => {
@@ -362,7 +362,7 @@ function RangeSlider({ min, max, values, onChange, step = 1, unit = '' }: RangeS
       {[0, 1].map((index) => (
         <button
           key={index}
-          ref={(el) => (thumbRefs.current[index] = el)}
+          ref={(el) => { thumbRefs.current[index] = el; }}
           onMouseDown={(e) => handleMouseDown(index as 0 | 1, e)}
           className="absolute top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white border-2 border-blue-600 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-transform hover:scale-110 z-10"
           style={{

@@ -9,6 +9,7 @@ interface CardProps {
   hover?: boolean;
   selected?: boolean;
   onClick?: () => void;
+  onKeyDown?: (e: React.KeyboardEvent) => void;
   padding?: 'none' | 'sm' | 'md' | 'lg';
 }
 

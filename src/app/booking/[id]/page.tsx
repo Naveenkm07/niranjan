@@ -26,14 +26,14 @@ const paymentIcons: Record<PaymentMethod, React.ReactNode> = {
   wallet: <Wallet className="w-5 h-5" />,
 };
 
-export default function BookingConfirmationPage() {
+function BookingConfirmationPageContent() {
   const params = useParams();
   const router = useRouter();
-  const { lastBooking, setLastBooking, setCurrentPage, user } = useAppStore();
+  const { lastBooking, setLastBooking, setCurrentPage, user, bookings } = useAppStore();
   const bookingId = params.id as string;
   
   const [showQr, setShowQr] = useState(false);
-  const booking = lastBooking || (bookingId ? user?.bookings?.find(b => b.id === bookingId) : null);
+  const booking = lastBooking || (bookingId ? bookings?.find(b => b.id === bookingId) : null);
   const space = booking ? MOCK_PARKING_SPACES.find(s => s.id === booking.spaceId) : null;
 
   useEffect(() => {
@@ -122,13 +122,8 @@ export default function BookingConfirmationPage() {
           </div>
           <div className="p-6 space-y-6">
             <div className="flex items-center justify-center mb-6">
-              <div className="relative w-64 h-64 bg-white rounded-xl p-4 border border-gray-200 shadow-inner">
-                <div className="w-full h-full bg-white rounded-lg flex items-center justify-center font-mono text-lg font-bold text-gray-900 border-2 border-dashed border-gray-300">
-                  {booking.id}
-                </div>
-                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-gray-500">
-                  QR Code for Entry
-                </div>
+              <div className="relative w-64 h-64 bg-white rounded-xl p-4 border border-gray-200 shadow-inner flex items-center justify-center font-mono text-lg font-bold text-gray-900 border-2 border-dashed border-gray-300">
+                {booking.id}
               </div>
             </div>
 
@@ -165,7 +160,7 @@ export default function BookingConfirmationPage() {
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-gray-100">
                 <BookingDetailItem icon={<Clock className="w-5 h-5" />} label="Duration" value={`${booking.durationHours.toFixed(1)} hrs`} />
-                <BookingDetailItem icon={paymentIcons[booking.paymentMethod]} label="Payment" value={paymentLabels[booking.paymentMethod]} />
+                <BookingDetailItem icon={paymentIcons[booking.paymentMethod as PaymentMethod]} label="Payment" value={paymentLabels[booking.paymentMethod as PaymentMethod]} />
                 <BookingDetailItem icon={<Smartphone className="w-5 h-5" />} label="Rate" value={`${formatCurrency(space.hourlyRate)}/hr`} />
                 <BookingDetailItem icon={<CreditCard className="w-5 h-5" />} label="Total" value={<span className="font-bold text-blue-900 text-lg">{formatCurrency(booking.totalPrice)}</span>} />
               </div>
@@ -212,3 +207,13 @@ function BookingDetailItem({
     </div>
   );
 }
+
+export default function BookingConfirmationPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="text-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div><p className="mt-4 text-gray-500">Loading booking...</p></div></div>}>
+      <BookingConfirmationPageContent />
+    </Suspense>
+  );
+}
+
+import { Suspense } from 'react';

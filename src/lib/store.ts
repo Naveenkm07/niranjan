@@ -54,7 +54,7 @@ interface AppState {
 
   // Owner
   ownerSpaces: ParkingSpace[];
-  addOwnerSpace: (space: ParkingSpace) => void;
+  addOwnerSpace: (space: Omit<ParkingSpace, 'id' | 'ownerId' | 'ownerName' | 'ownerPhone' | 'images' | 'rating' | 'reviews' | 'availableSlots' | 'availabilityPct' | 'dailyRate' | 'monthlyRate'>) => void;
   updateOwnerSpace: (id: string, updates: Partial<ParkingSpace>) => void;
   deleteOwnerSpace: (id: string) => void;
   ownerBookings: Booking[];
@@ -137,22 +137,40 @@ export const useAppStore = create<AppState>()(
           ),
         })),
 
-      // Owner
-      ownerSpaces: MOCK_PARKING_SPACES.slice(0, 3),
-      addOwnerSpace: (space) =>
-        set((state) => ({ ownerSpaces: [...state.ownerSpaces, space] })),
-      updateOwnerSpace: (id, updates) =>
-        set((state) => ({
-          ownerSpaces: state.ownerSpaces.map((s) =>
-            s.id === id ? { ...s, ...updates } : s
-          ),
-        })),
-      deleteOwnerSpace: (id) =>
-        set((state) => ({
-          ownerSpaces: state.ownerSpaces.filter((s) => s.id !== id),
-        })),
-      ownerBookings: MOCK_BOOKINGS,
-      setOwnerBookings: (bookings) => set({ ownerBookings: bookings }),
+// Owner
+  ownerSpaces: MOCK_PARKING_SPACES.slice(0, 3),
+  addOwnerSpace: (space) =>
+    set((state) => ({
+      ownerSpaces: [
+        ...state.ownerSpaces,
+        {
+          ...space,
+          id: `PS${String(state.ownerSpaces.length + 1).padStart(3, '0')}`,
+          ownerId: state.user?.id || 'OWN001',
+          ownerName: state.user?.name || 'Owner',
+          ownerPhone: state.user?.phone || '',
+          images: ['https://picsum.photos/seed/newparking/400/300.jpg'],
+          rating: 0,
+          reviews: 0,
+          availableSlots: space.totalSlots,
+          availabilityPct: 100,
+          dailyRate: space.hourlyRate * 8,
+          monthlyRate: space.hourlyRate * 180,
+        },
+      ],
+    })),
+  updateOwnerSpace: (id, updates) =>
+    set((state) => ({
+      ownerSpaces: state.ownerSpaces.map((s) =>
+        s.id === id ? { ...s, ...updates } : s
+      ),
+    })),
+  deleteOwnerSpace: (id) =>
+    set((state) => ({
+      ownerSpaces: state.ownerSpaces.filter((s) => s.id !== id),
+    })),
+  ownerBookings: MOCK_BOOKINGS,
+  setOwnerBookings: (bookings) => set({ ownerBookings: bookings }),
 
       // UI
       currentPage: 'home',

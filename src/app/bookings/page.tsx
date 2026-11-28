@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Calendar, Clock, Car, MapPin, QrCode, Edit, Trash2, ChevronRight, Filter, X } from 'lucide-react';
+import { Calendar, Clock, Car, MapPin, QrCode, Edit, Trash2, ChevronRight, Filter, X, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge, StatusBadge } from '@/components/ui/Badge';

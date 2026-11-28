@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { LayoutDashboard, Building2, List, BarChart3, Plus, Settings, TrendingUp, DollarSign, Car, Users, Clock, MoreVertical, Edit, Trash2, ToggleLeft, ToggleRight, Filter, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -13,7 +14,8 @@ import { MOCK_PARKING_SPACES } from '@/lib/mockData';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import { useAppStore } from '@/lib/store';
 import { OwnerAnalytics } from '@/components/owner/OwnerAnalytics';
-import { OwnerAddSpaceModal } from '@/components/owner/OwnerAddSpaceModal';
+
+const OwnerAddSpaceModal = dynamic(() => import('@/components/owner/OwnerAddSpaceModal').then(mod => mod.OwnerAddSpaceModal), { ssr: false });
 
 const navItems = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },

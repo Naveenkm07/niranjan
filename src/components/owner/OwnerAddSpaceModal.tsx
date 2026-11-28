@@ -141,6 +141,7 @@ export function OwnerAddSpaceModal({
         hours: formData.hours!,
         vehicleTypes: formData.vehicleTypes!,
         amenities: formData.amenities!,
+        isActive: true,
       });
       onClose();
     } catch (error) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, AreaChart, Area } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area } from 'recharts';
 import { cn } from '@/lib/utils';
 import { ParkingSpace, Booking } from '@/types';
 import { formatCurrency } from '@/lib/utils';
@@ -9,6 +9,13 @@ interface OwnerAnalyticsProps {
   spaces: ParkingSpace[];
   bookings: Booking[];
 }
+
+const COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+
+const formatRevenue = (value: number | undefined) => `₹${(value ?? 0).toLocaleString()}`;
+const formatCount = (value: number | undefined) => `${value ?? 0} bookings`;
+const formatPercent = (value: number | undefined) => `${(value ?? 0) * 100}%`;
+const formatOccupancy = (value: number | undefined) => `${value ?? 0}%`;
 
 export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
   const completedBookings = bookings.filter(b => b.status === 'completed');
@@ -50,8 +57,6 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
 
   const monthlyData = Object.entries(monthlyRevenue).map(([month, revenue]) => ({ month, revenue }));
 
-  const COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
-
   return (
     <div className="space-y-8">
       <div>
@@ -71,10 +76,10 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} />
-              <YAxis stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} tickFormatter={(value) => `₹${value.toLocaleString()}`} />
+              <YAxis stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} tickFormatter={formatRevenue as any} />
               <Tooltip
                 contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                formatter={(value: number) => [`₹${value.toLocaleString()}`, 'Revenue']}
+                formatter={formatRevenue as any}
               />
               <Area type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenue)" />
             </AreaChart>
@@ -86,10 +91,10 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
             <BarChart data={monthlyData.length > 0 ? monthlyData : [{ month: 'No Data', revenue: 0 }]}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} />
-              <YAxis stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} tickFormatter={(value) => `₹${value.toLocaleString()}`} />
+              <YAxis stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} tickFormatter={formatRevenue as any} />
               <Tooltip
                 contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                formatter={(value: number) => [`₹${value.toLocaleString()}`, 'Revenue']}
+                formatter={formatRevenue as any}
               />
               <Bar dataKey="revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} />
             </BarChart>
@@ -110,7 +115,7 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
                 paddingAngle={2}
                 dataKey="value"
                 nameKey="name"
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                label={({ name, percent }) => `${name} ${percent ? (percent * 100).toFixed(0) : 0}%`}
                 labelLine={false}
               >
                 {vehicleData.map((_, index) => (
@@ -119,7 +124,7 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
               </Pie>
               <Tooltip
                 contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                formatter={(value: number, name: string) => [`${value} bookings`, name]}
+                formatter={formatCount as any}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -135,13 +140,13 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
 
         <AnalyticsCard title="Space Occupancy Rate">
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={occupancyData.length > 0 ? occupancyData : [{ name: 'No Data', occupancy: 0 }]}>
+            <BarChart data={occupancyData.length > 0 ? occupancyData : [{ name: 'No Data', occupancy: 0, availability: 0, totalSlots: 0 }]}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis dataKey="name" stroke="#9ca3af" fontSize={11} tick={{ fill: '#6b7280' }} />
               <YAxis stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} domain={[0, 100]} />
               <Tooltip
                 contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                formatter={(value: number) => [`${value}%`, 'Occupancy']}
+                formatter={formatOccupancy as any}
               />
               <Bar dataKey="occupancy" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
             </BarChart>

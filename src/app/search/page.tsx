@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { MapPin, Filter, Grid, Map, ChevronLeft, ChevronRight, X, Brain } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { SearchForm } from '@/components/parking/SearchForm';
 import { ParkingSpaceCard } from '@/components/parking/ParkingSpaceCard';
-import { ParkingMap } from '@/components/parking/ParkingMap';
 import { FilterSidebar } from '@/components/parking/FilterSidebar';
 import { MLPredictionDisplay, PredictionCard } from '@/components/parking/MLPredictionDisplay';
 import { LoadingCard, Spinner } from '@/components/ui/Loading';
@@ -17,7 +17,9 @@ import { calculateDistance, formatCurrency } from '@/lib/utils';
 import { getMLPrediction } from '@/lib/mlPrediction';
 import { useAppStore } from '@/lib/store';
 
-export default function SearchPage() {
+const ParkingMap = dynamic(() => import('@/components/parking/ParkingMap').then(mod => mod.ParkingMap), { ssr: false });
+
+function SearchPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { setSearchResults, setSelectedSpace, searchParams: storeSearchParams, setSearchParams, filters, setFilters, resetFilters, mapCenter, setMapCenter, mapZoom, setMapZoom, viewMode, setViewMode, selectedSpace, setSelectedSpace: storeSetSelectedSpace } = useAppStore();
@@ -84,10 +86,6 @@ export default function SearchPage() {
     setFilteredSpaces(result);
     setSearchResults(result);
   }, [filters, setSearchResults]);
-
-  useEffect(() => {
-    applyFilters(localSpaces);
-  }, [filters, localSpaces, applyFilters]);
 
   const handleSpaceClick = (space: ParkingSpace) => {
     setSelectedSpace(space);
@@ -288,5 +286,13 @@ export default function SearchPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="text-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div><p className="mt-4 text-gray-500">Loading search...</p></div></div>}>
+      <SearchPageContent />
+    </Suspense>
   );
 }

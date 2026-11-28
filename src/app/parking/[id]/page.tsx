@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
 import { MapPin, Star, Clock, Shield, Zap, Home, Droplets, ChevronLeft, ChevronRight, Share2, Heart, Navigation, ArrowLeft, MapPin as MapPinIcon } from 'lucide-react';
@@ -9,7 +10,6 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge, AvailabilityBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { ParkingMap, MiniMap } from '@/components/parking/ParkingMap';
 import { MLPredictionDisplay } from '@/components/parking/MLPredictionDisplay';
 import { BookingModal } from '@/components/parking/BookingModal';
 import { ParkingSpace, Booking } from '@/types';
@@ -17,6 +17,9 @@ import { MOCK_PARKING_SPACES } from '@/lib/mockData';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import { getMLPrediction } from '@/lib/mlPrediction';
 import { useAppStore } from '@/lib/store';
+
+const ParkingMap = dynamic(() => import('@/components/parking/ParkingMap').then(mod => mod.ParkingMap), { ssr: false });
+const MiniMap = dynamic(() => import('@/components/parking/ParkingMap').then(mod => mod.MiniMap), { ssr: false });
 
 const amenityIcons = {
   ev_charging: <Zap className="w-5 h-5" />,
@@ -39,7 +42,15 @@ const vehicleIcons = {
   truck: '🚛',
 };
 
-export default function ParkingDetailPage() {
+export default function ParkingDetailPageWrapper() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="text-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div><p className="mt-4 text-gray-500">Loading parking details...</p></div></div>}>
+      <ParkingDetailPage />
+    </Suspense>
+  );
+}
+
+function ParkingDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { user, selectedSpace, setSelectedSpace, setCurrentPage, searchParams, bookings, addBooking } = useAppStore();

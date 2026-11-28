@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ArrowLeft, ArrowRight, Check, Car, Bike, Zap, Truck, CreditCard, Smartphone, Wallet, Calendar, Clock, MapPin, Shield, CheckCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Car, Bike, Zap, Truck, CreditCard, Smartphone, Wallet, Calendar, Clock, MapPin, Shield, CheckCircle, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { Badge } from '@/components/ui/Badge';
 import { ParkingSpace, VehicleType, Booking, PaymentMethod } from '@/types';
 import { formatCurrency, formatDateTime, getTimeSlots } from '@/lib/utils';
 import { useAppStore } from '@/lib/store';
@@ -54,6 +55,7 @@ export function BookingModal({ space, isOpen, onClose, onBookingComplete }: Book
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -256,7 +258,6 @@ export function BookingModal({ space, isOpen, onClose, onBookingComplete }: Book
               paymentMethod={paymentMethod}
               totalPrice={totalPrice}
               durationHours={durationHours}
-              errors={errors}
               onSubmit={handleSubmit}
               onBack={handleBack}
               isSubmitting={isSubmitting}
@@ -313,7 +314,7 @@ function BookingStep1({
     start.setHours(startTime.getHours(), startTime.getMinutes());
     const end = new Date(endDate);
     end.setHours(endTime.getHours(), endTime.getMinutes());
-    setBookingData({ startDatetime: start, endDatetime: end });
+    setBookingData({ startDatetime: start, endDatetime: end, step: 1 });
   }, [startDate, startTime, endDate, endTime, setBookingData]);
 
   const durationHours = (endDate.getTime() - startDate.getTime() + (endTime.getTime() - startTime.getTime())) / (1000 * 60 * 60);
@@ -565,7 +566,7 @@ function BookingStep3({
             label="UPI ID"
             placeholder="yourname@upi"
             value={upiId}
-            onChange={setUpiId}
+            onChange={(e) => setUpiId(e.target.value)}
             error={errors.upi}
             leftIcon={<Smartphone className="w-5 h-5 text-gray-400" />}
           />
@@ -596,7 +597,7 @@ function BookingStep3({
               placeholder="123"
               type="password"
               value={cardCvv}
-              onChange={setCardCvv}
+              onChange={(e) => setCardCvv(e.target.value)}
               error={errors.cvv}
               leftIcon={<Shield className="w-5 h-5 text-gray-400" />}
             />
@@ -621,7 +622,7 @@ function BookingStep3({
 
       <div className="flex justify-between">
         <Button variant="secondary" onClick={onBack}>Back</Button>
-        <Button onClick={onNext} disabled={errors.upi || errors.card || errors.expiry || errors.cvv}>
+        <Button onClick={onNext} disabled={!!errors.upi || !!errors.card || !!errors.expiry || !!errors.cvv}>
           Continue
         </Button>
       </div>

@@ -53,7 +53,7 @@ A fully interactive, end-to-end Next.js web application for finding, reserving, 
 
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/Naveenkm07/niranjan.git
 cd parking-finder-next
 
 # Install dependencies
@@ -65,11 +65,20 @@ npm run dev
 
 The app will open at **http://localhost:3000**
 
-### Demo Accounts
-| Role | Access |
-|------|--------|
-| **User** | Click "Login as User" on login page |
-| **Owner** | Click "Login as Owner" on login page |
+### 🔐 Demo Accounts & Passwords
+
+Since this is a frontend-only demo with mock authentication, **any password works** for the demo accounts. Just click the quick access buttons on the login page, or use these credentials:
+
+| Role | Email | Password | Access |
+|------|-------|----------|--------|
+| **User (Driver)** | `user@demo.com` | Any (e.g., `demo123`) | Search, book, manage bookings |
+| **Owner** | `owner@demo.com` | Any (e.g., `demo123`) | Dashboard, manage spaces, analytics |
+
+**Quick Access:** On the login page (`/login`), click:
+- **"Login as User"** - Instantly logs in as demo user
+- **"Login as Owner"** - Instantly logs in as demo owner
+
+**New Signup:** You can also create your own account at `/signup` - any password ≥8 characters works.
 
 ## 🚀 Available Scripts
 

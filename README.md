@@ -1,36 +1,172 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🅿️ Parking Space Finder - Next.js Frontend
 
-## Getting Started
+A fully interactive, end-to-end Next.js web application for finding, reserving, and managing parking spaces. Built as the frontend for the Societal Based Mini Project (Course Code: 24CSE57).
 
-First, run the development server:
+## ✨ Features
+
+### 🔍 For Users (Drivers)
+- **Interactive Search** - Search parking by location, vehicle type, date & time
+- **Real-time Map View** - Leaflet-powered interactive maps with live availability markers
+- **Smart Filters** - Filter by price, distance, availability, amenities (EV charging, covered, security)
+- **ML-Powered Predictions** - AI-based availability forecasting for better planning
+- **Seamless Booking** - 4-step booking flow with real-time price calculation
+- **QR Code Confirmation** - Digital QR codes for parking entry
+- **Booking Management** - View upcoming, past, and cancelled bookings
+- **Profile & Vehicles** - Save vehicles, payment methods, preferences
+
+### 🏢 For Parking Owners
+- **Dashboard** - Overview stats (spaces, bookings, revenue)
+- **Space Management** - Add, edit, activate/deactivate parking spaces
+- **Map-based Location Picker** - Click to set exact coordinates
+- **Booking Management** - View and manage all bookings
+- **Analytics** - Revenue charts, vehicle type distribution, occupancy rates
+- **Pricing Control** - Set hourly/daily/monthly rates
+
+### 🎨 UI/UX Highlights
+- **Modern Design** - Clean, professional interface with Inter font
+- **Fully Responsive** - Works on mobile, tablet, desktop
+- **Dark/Light Theme Ready** - CSS variables for easy theming
+- **Accessible** - Semantic HTML, keyboard navigation, ARIA labels
+- **Smooth Animations** - Hover effects, transitions, loading states
+- **Toast Notifications** - Real-time feedback for user actions
+
+## 🛠️ Tech Stack
+
+| Component | Technology |
+|-----------|------------|
+| Framework | Next.js 16.4 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS v4 |
+| Maps | Leaflet + React-Leaflet |
+| Charts | Recharts |
+| State | Zustand (with persistence) |
+| Icons | Lucide React |
+| Notifications | React Hot Toast |
+
+## 📦 Quick Start
+
+### Prerequisites
+- Node.js 18+
+- npm / yarn / pnpm / bun
+
+### Installation
 
 ```bash
+# Clone the repository
+git clone <repository-url>
+cd parking-finder-next
+
+# Install dependencies
+npm install
+
+# Start development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app will open at **http://localhost:3000**
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Demo Accounts
+| Role | Access |
+|------|--------|
+| **User** | Click "Login as User" on login page |
+| **Owner** | Click "Login as Owner" on login page |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🚀 Available Scripts
 
-## Learn More
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Build for production |
+| `npm run start` | Start production server |
+| `npm run lint` | Run ESLint |
 
-To learn more about Next.js, take a look at the following resources:
+## 📁 Project Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+parking-finder-next/
+├── src/
+│   ├── app/                    # Next.js App Router pages
+│   │   ├── page.tsx           # Home page
+│   │   ├── search/            # Search page
+│   │   ├── parking/[id]/      # Parking detail page
+│   │   ├── booking/[id]/      # Booking confirmation
+│   │   ├── bookings/          # My bookings
+│   │   ├── owner/             # Owner dashboard
+│   │   ├── profile/           # User profile
+│   │   ├── login/             # Login page
+│   │   └── signup/            # Signup page
+│   ├── components/
+│   │   ├── ui/                # Reusable UI components
+│   │   ├── parking/           # Parking-specific components
+│   │   ├── owner/             # Owner dashboard components
+│   │   └── layout/            # Layout components
+│   ├── lib/
+│   │   ├── store.ts           # Zustand store
+│   │   ├── mockData.ts        # Mock data
+│   │   ├── mlPrediction.ts    # ML prediction logic
+│   │   └── utils.ts           # Utility functions
+│   └── types/                 # TypeScript types
+├── public/                    # Static assets
+├── package.json
+├── tsconfig.json
+├── next.config.ts
+└── README.md
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🔧 Key Implementation Details
 
-## Deploy on Vercel
+### State Management
+All state stored in Zustand store (`src/lib/store.ts`) with persistence:
+- User authentication & profile
+- Search parameters & filters
+- Selected parking space
+- Multi-step booking flow data
+- Bookings (user & owner)
+- Owner spaces & analytics
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Mock Data
+- 15 parking spaces across Bangalore
+- Realistic coordinates, pricing, amenities
+- Vehicle types: Car, Bike, EV, Truck
+- ML predictions simulated with time-based logic
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Map Integration
+- Leaflet maps with custom markers
+- Color-coded by availability (green/yellow/red)
+- Popups with key info on marker click
+- Locate me & fullscreen controls
+
+### ML Prediction Display
+- Simulated Random Forest predictions
+- Time-of-day & weekday adjustments
+- Confidence levels (High/Medium/Low)
+- Alternative suggestions during peak hours
+
+## 🔒 Security Notes
+
+- This is a **frontend-only** demo
+- No real authentication (mock login)
+- No real payments (simulated)
+- For production: Add JWT auth, HTTPS, input validation, rate limiting
+
+## 📄 License
+
+Academic project - Societal Based Mini Project (24CSE57)
+Department of Computer Science and Engineering
+
+## 👥 Team
+
+- **Omkar Prakash Banasode** (1NH24CS142)
+- **Niranjana KM** (1NH24CS138)
+- **Guide:** Ms. Hitaishi H K
+
+## 🆘 Support
+
+For issues or questions:
+- Create an issue in the repository
+- Check the test plan for expected behaviors
+- Review Next.js docs: https://docs.nextjs.org
+
+---
+
+**Built with ❤️ using Next.js, Leaflet & Tailwind CSS**

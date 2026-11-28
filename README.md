@@ -151,7 +151,7 @@ All state stored in Zustand store (`src/lib/store.ts`) with persistence:
 
 ## 📄 License
 
-Academic project - Societal Based Mini Project (24CSE57)
+Academic project - Societal Based Mini Project (24CSE57) - **2026**
 Department of Computer Science and Engineering
 
 ## 👥 Team

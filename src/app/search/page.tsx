@@ -12,10 +12,11 @@ import { FilterSidebar } from '@/components/parking/FilterSidebar';
 import { MLPredictionDisplay, PredictionCard } from '@/components/parking/MLPredictionDisplay';
 import { LoadingCard, Spinner } from '@/components/ui/Loading';
 import { ParkingSpace, Filters, VehicleType } from '@/types';
-import { MOCK_PARKING_SPACES, DEFAULT_FILTERS, KORAMANGALA_CENTER } from '@/lib/mockData';
+import { DEFAULT_FILTERS, KORAMANGALA_CENTER } from '@/lib/mockData';
 import { calculateDistance, formatCurrency } from '@/lib/utils';
 import { getMLPrediction } from '@/lib/mlPrediction';
 import { useAppStore } from '@/lib/store';
+import { getSpacesFromSql } from './actions';
 
 const ParkingMap = dynamic(() => import('@/components/parking/ParkingMap').then(mod => mod.ParkingMap), { ssr: false });
 
@@ -43,10 +44,10 @@ function SearchPageContent() {
   useEffect(() => {
     const loadSpaces = async () => {
       setIsLoading(true);
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
+
+      const spaces = await getSpacesFromSql();
       const userLocation = KORAMANGALA_CENTER;
-      const spacesWithDistance = MOCK_PARKING_SPACES.map(space => ({
+      const spacesWithDistance = spaces.map(space => ({
         ...space,
         distance: calculateDistance(userLocation[0], userLocation[1], space.lat, space.lng),
       }));

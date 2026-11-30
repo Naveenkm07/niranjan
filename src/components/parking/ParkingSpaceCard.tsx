@@ -193,7 +193,7 @@ export function ParkingSpaceCard({
     >
       <div className="relative aspect-video overflow-hidden rounded-t-xl">
         <Image
-          src={space.images[0]}
+          src={space.images?.[0] || '/placeholder.svg'}
           alt={space.name}
           fill
           className="object-cover transition-transform duration-300 hover:scale-105"

@@ -14,7 +14,11 @@ declare module 'sql.js' {
     free(): void;
   }
 
-  const DatabaseConstructor: new (buffer?: Uint8Array | null) => Database;
-  export default DatabaseConstructor;
+  function initSqlJs(opts?: { locateFile?: (file: string) => string }): Promise<{
+    Database: typeof Database;
+    Statement: typeof Statement;
+  }>;
+
+  export default initSqlJs;
   export { Database, Statement };
 }

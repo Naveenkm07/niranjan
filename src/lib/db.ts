@@ -1,21 +1,30 @@
-import SQL, { Database } from 'sql.js';
+import initSqlJs from 'sql.js';
 import path from 'path';
 import fs from 'fs';
 import { MOCK_PARKING_SPACES, MOCK_USER, MOCK_OWNER, MOCK_BOOKINGS } from '@/lib/mockData';
 
 const DB_PATH = path.join(process.cwd(), 'parking.db');
 
-let db: Database | null = null;
+let SQL: any = null;
+let db: any = null;
 
-export function getDb(): Database {
+async function getSQL(): Promise<any> {
+  if (!SQL) {
+    SQL = await initSqlJs();
+  }
+  return SQL;
+}
+
+export async function getDb(): Promise<any> {
   if (db) return db;
 
-  let instance: Database;
+  const SqlFactory = await getSQL();
+  let instance: any;
   if (fs.existsSync(DB_PATH)) {
     const filebuffer = fs.readFileSync(DB_PATH);
-    instance = new SQL(filebuffer);
+    instance = new SqlFactory.Database(filebuffer);
   } else {
-    instance = new SQL();
+    instance = new SqlFactory.Database();
     initSchema(instance);
     seedIfEmpty(instance);
     saveDb(instance);
@@ -25,21 +34,21 @@ export function getDb(): Database {
   return db;
 }
 
-function saveDb(instance: Database): void {
+function saveDb(instance: any): void {
   try {
     const data = instance.export();
     fs.writeFileSync(DB_PATH, Buffer.from(data));
   } catch {}
 }
 
-export function closeDb(): void {
+export async function closeDb(): Promise<void> {
   if (db) {
     saveDb(db);
     db = null;
   }
 }
 
-function initSchema(instance: Database): void {
+function initSchema(instance: any): void {
   instance.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
@@ -103,7 +112,7 @@ function initSchema(instance: Database): void {
   `);
 }
 
-function seedIfEmpty(instance: Database): void {
+function seedIfEmpty(instance: any): void {
   const count = instance
     .prepare('SELECT COUNT(*) AS c FROM parking_spaces')
     .get() as { c: number };
@@ -265,7 +274,7 @@ function rowToParkingSpaceRow(obj: Record<string, unknown>): ParkingSpaceRow {
   };
 }
 
-function queryAll(instance: Database, sql: string, params?: unknown[]): Record<string, unknown>[] {
+function queryAll(instance: any, sql: string, params?: unknown[]): Record<string, unknown>[] {
   const stmt = instance.prepare(sql);
   if (params) stmt.bind(params);
   const rows: Record<string, unknown>[] = [];
@@ -276,7 +285,7 @@ function queryAll(instance: Database, sql: string, params?: unknown[]): Record<s
   return rows;
 }
 
-function queryOne(instance: Database, sql: string, params?: unknown[]): Record<string, unknown> | null {
+function queryOne(instance: any, sql: string, params?: unknown[]): Record<string, unknown> | null {
   const stmt = instance.prepare(sql);
   if (params) stmt.bind(params);
   let row: Record<string, unknown> | null = null;
@@ -287,17 +296,20 @@ function queryOne(instance: Database, sql: string, params?: unknown[]): Record<s
   return row;
 }
 
-export function getAllParkingSpaces(): ParkingSpaceRow[] {
-  const rows = queryAll(getDb(), 'SELECT * FROM parking_spaces WHERE is_active = 1');
+export async function getAllParkingSpaces(): Promise<ParkingSpaceRow[]> {
+  const instance = await getDb();
+  const rows = queryAll(instance, 'SELECT * FROM parking_spaces WHERE is_active = 1');
   return rows.map(rowToParkingSpaceRow);
 }
 
-export function getParkingSpacesByArea(area: string): ParkingSpaceRow[] {
-  const rows = queryAll(getDb(), 'SELECT * FROM parking_spaces WHERE is_active = 1 AND area = ?', [area]);
+export async function getParkingSpacesByArea(area: string): Promise<ParkingSpaceRow[]> {
+  const instance = await getDb();
+  const rows = queryAll(instance, 'SELECT * FROM parking_spaces WHERE is_active = 1 AND area = ?', [area]);
   return rows.map(rowToParkingSpaceRow);
 }
 
-export function getParkingSpaceById(id: string): ParkingSpaceRow | null {
-  const row = queryOne(getDb(), 'SELECT * FROM parking_spaces WHERE id = ?', [id]);
+export async function getParkingSpaceById(id: string): Promise<ParkingSpaceRow | null> {
+  const instance = await getDb();
+  const row = queryOne(instance, 'SELECT * FROM parking_spaces WHERE id = ?', [id]);
   return row ? rowToParkingSpaceRow(row) : null;
 }

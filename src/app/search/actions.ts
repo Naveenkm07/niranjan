@@ -31,6 +31,6 @@ function rowToSpace(row: ParkingSpaceRow): ParkingSpace {
 }
 
 export async function getSpacesFromSql(area?: string): Promise<ParkingSpace[]> {
-  const rows = area ? getParkingSpacesByArea(area) : getAllParkingSpaces();
+  const rows = area ? await getParkingSpacesByArea(area) : await getAllParkingSpaces();
   return rows.map(rowToSpace);
 }

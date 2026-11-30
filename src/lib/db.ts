@@ -1,22 +1,46 @@
-import Database from 'better-sqlite3';
+import SQL, { Database } from 'sql.js';
 import path from 'path';
+import fs from 'fs';
 import { MOCK_PARKING_SPACES, MOCK_USER, MOCK_OWNER, MOCK_BOOKINGS } from '@/lib/mockData';
 
 const DB_PATH = path.join(process.cwd(), 'parking.db');
 
-let db: Database.Database | null = null;
+let db: Database | null = null;
 
-export function getDb(): Database.Database {
+export function getDb(): Database {
   if (db) return db;
-  db = new Database(DB_PATH);
-  db.pragma('journal_mode = WAL');
-  initSchema();
-  seedIfEmpty();
+
+  let instance: Database;
+  if (fs.existsSync(DB_PATH)) {
+    const filebuffer = fs.readFileSync(DB_PATH);
+    instance = new SQL(filebuffer);
+  } else {
+    instance = new SQL();
+    initSchema(instance);
+    seedIfEmpty(instance);
+    saveDb(instance);
+  }
+
+  db = instance;
   return db;
 }
 
-function initSchema(): void {
-  db!.exec(`
+function saveDb(instance: Database): void {
+  try {
+    const data = instance.export();
+    fs.writeFileSync(DB_PATH, Buffer.from(data));
+  } catch {}
+}
+
+export function closeDb(): void {
+  if (db) {
+    saveDb(db);
+    db = null;
+  }
+}
+
+function initSchema(instance: Database): void {
+  instance.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -79,15 +103,22 @@ function initSchema(): void {
   `);
 }
 
-function seedIfEmpty(): void {
-  const count = db!.prepare('SELECT COUNT(*) AS c FROM parking_spaces').get() as { c: number };
+function seedIfEmpty(instance: Database): void {
+  const count = instance
+    .prepare('SELECT COUNT(*) AS c FROM parking_spaces')
+    .get() as { c: number };
   if (count.c > 0) return;
 
-  const insertUser = db!.prepare(
+  const insertUser = instance.prepare(
     'INSERT OR IGNORE INTO users (id, name, email, phone, type) VALUES (?, ?, ?, ?, ?)'
   );
-  insertUser.run(MOCK_USER.id, MOCK_USER.name, MOCK_USER.email, MOCK_USER.phone, MOCK_USER.type);
-  insertUser.run(MOCK_OWNER.id, MOCK_OWNER.name, MOCK_OWNER.email, MOCK_OWNER.phone, MOCK_OWNER.type);
+  const execUser = (id: string, name: string, email: string, phone: string, type: string) => {
+    insertUser.bind([id, name, email, phone, type]);
+    insertUser.step();
+    insertUser.reset();
+  };
+  execUser(MOCK_USER.id, MOCK_USER.name, MOCK_USER.email, MOCK_USER.phone, MOCK_USER.type);
+  execUser(MOCK_OWNER.id, MOCK_OWNER.name, MOCK_OWNER.email, MOCK_OWNER.phone, MOCK_OWNER.type);
 
   const uniqueOwners = new Map<string, { id: string; name: string; phone: string }>();
   for (const space of MOCK_PARKING_SPACES) {
@@ -100,10 +131,11 @@ function seedIfEmpty(): void {
     }
   }
   for (const owner of uniqueOwners.values()) {
-    insertUser.run(owner.id, owner.name, `${owner.id.toLowerCase()}@demo.com`, owner.phone, 'owner');
+    execUser(owner.id, owner.name, `${owner.id.toLowerCase()}@demo.com`, owner.phone, 'owner');
   }
+  insertUser.free();
 
-  const insertSpace = db!.prepare(
+  const insertSpace = instance.prepare(
     `INSERT INTO parking_spaces
       (id, name, area, address, lat, lng, total_slots, available_slots, availability_pct,
        hourly_rate, daily_rate, monthly_rate, vehicle_types, amenities, rating, reviews,
@@ -111,8 +143,8 @@ function seedIfEmpty(): void {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
 
-  for (const space of MOCK_PARKING_SPACES) {
-    insertSpace.run(
+  const execSpace = (space: (typeof MOCK_PARKING_SPACES)[number]) => {
+    insertSpace.bind([
       space.id,
       space.name,
       space.area,
@@ -134,19 +166,26 @@ function seedIfEmpty(): void {
       space.ownerName,
       space.ownerPhone,
       space.hours,
-      space.isActive ? 1 : 0
-    );
-  }
+      space.isActive ? 1 : 0,
+    ]);
+    insertSpace.step();
+    insertSpace.reset();
+  };
 
-  const insertBooking = db!.prepare(
+  for (const space of MOCK_PARKING_SPACES) {
+    execSpace(space);
+  }
+  insertSpace.free();
+
+  const insertBooking = instance.prepare(
     `INSERT INTO bookings
       (id, space_id, space_name, vehicle_number, vehicle_type, start_datetime, end_datetime,
        duration_hours, total_price, hourly_rate, payment_method, status, qr_code, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
 
-  for (const b of MOCK_BOOKINGS) {
-    insertBooking.run(
+  const execBooking = (b: (typeof MOCK_BOOKINGS)[number]) => {
+    insertBooking.bind([
       b.id,
       b.spaceId,
       b.spaceName,
@@ -160,16 +199,18 @@ function seedIfEmpty(): void {
       b.paymentMethod,
       b.status,
       b.qrCode,
-      b.createdAt.toISOString()
-    );
-  }
-}
+      b.createdAt.toISOString(),
+    ]);
+    insertBooking.step();
+    insertBooking.reset();
+  };
 
-export function closeDb(): void {
-  if (db) {
-    db.close();
-    db = null;
+  for (const b of MOCK_BOOKINGS) {
+    execBooking(b);
   }
+  insertBooking.free();
+
+  saveDb(instance);
 }
 
 export interface ParkingSpaceRow {
@@ -197,19 +238,66 @@ export interface ParkingSpaceRow {
   is_active: number;
 }
 
+function rowToParkingSpaceRow(obj: Record<string, unknown>): ParkingSpaceRow {
+  return {
+    id: obj.id as string,
+    name: obj.name as string,
+    area: obj.area as string,
+    address: obj.address as string,
+    lat: obj.lat as number,
+    lng: obj.lng as number,
+    total_slots: obj.total_slots as number,
+    available_slots: obj.available_slots as number,
+    availability_pct: obj.availability_pct as number,
+    hourly_rate: obj.hourly_rate as number,
+    daily_rate: obj.daily_rate as number,
+    monthly_rate: obj.monthly_rate as number,
+    vehicle_types: obj.vehicle_types as string,
+    amenities: obj.amenities as string,
+    rating: obj.rating as number,
+    reviews: obj.reviews as number,
+    images: obj.images as string,
+    owner_id: obj.owner_id as string,
+    owner_name: obj.owner_name as string,
+    owner_phone: obj.owner_phone as string,
+    hours: obj.hours as string,
+    is_active: obj.is_active as number,
+  };
+}
+
+function queryAll(instance: Database, sql: string, params?: unknown[]): Record<string, unknown>[] {
+  const stmt = instance.prepare(sql);
+  if (params) stmt.bind(params);
+  const rows: Record<string, unknown>[] = [];
+  while (stmt.step()) {
+    rows.push(stmt.get() as Record<string, unknown>);
+  }
+  stmt.free();
+  return rows;
+}
+
+function queryOne(instance: Database, sql: string, params?: unknown[]): Record<string, unknown> | null {
+  const stmt = instance.prepare(sql);
+  if (params) stmt.bind(params);
+  let row: Record<string, unknown> | null = null;
+  if (stmt.step()) {
+    row = stmt.get() as Record<string, unknown>;
+  }
+  stmt.free();
+  return row;
+}
+
 export function getAllParkingSpaces(): ParkingSpaceRow[] {
-  return getDb().prepare('SELECT * FROM parking_spaces WHERE is_active = 1').all() as ParkingSpaceRow[];
+  const rows = queryAll(getDb(), 'SELECT * FROM parking_spaces WHERE is_active = 1');
+  return rows.map(rowToParkingSpaceRow);
 }
 
 export function getParkingSpacesByArea(area: string): ParkingSpaceRow[] {
-  return getDb()
-    .prepare('SELECT * FROM parking_spaces WHERE is_active = 1 AND area = ?')
-    .all(area) as ParkingSpaceRow[];
+  const rows = queryAll(getDb(), 'SELECT * FROM parking_spaces WHERE is_active = 1 AND area = ?', [area]);
+  return rows.map(rowToParkingSpaceRow);
 }
 
 export function getParkingSpaceById(id: string): ParkingSpaceRow | null {
-  return (
-    (getDb().prepare('SELECT * FROM parking_spaces WHERE id = ?').get(id) as ParkingSpaceRow) ||
-    null
-  );
+  const row = queryOne(getDb(), 'SELECT * FROM parking_spaces WHERE id = ?', [id]);
+  return row ? rowToParkingSpaceRow(row) : null;
 }

@@ -1,7 +1,5 @@
 'use server';
 
-export const runtime = 'nodejs';
-
 import { getAllParkingSpaces, getParkingSpacesByArea, ParkingSpaceRow } from '@/lib/db';
 import { ParkingSpace } from '@/types';
 

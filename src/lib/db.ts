@@ -89,6 +89,20 @@ function seedIfEmpty(): void {
   insertUser.run(MOCK_USER.id, MOCK_USER.name, MOCK_USER.email, MOCK_USER.phone, MOCK_USER.type);
   insertUser.run(MOCK_OWNER.id, MOCK_OWNER.name, MOCK_OWNER.email, MOCK_OWNER.phone, MOCK_OWNER.type);
 
+  const uniqueOwners = new Map<string, { id: string; name: string; phone: string }>();
+  for (const space of MOCK_PARKING_SPACES) {
+    if (!uniqueOwners.has(space.ownerId)) {
+      uniqueOwners.set(space.ownerId, {
+        id: space.ownerId,
+        name: space.ownerName,
+        phone: space.ownerPhone,
+      });
+    }
+  }
+  for (const owner of uniqueOwners.values()) {
+    insertUser.run(owner.id, owner.name, `${owner.id.toLowerCase()}@demo.com`, owner.phone, 'owner');
+  }
+
   const insertSpace = db!.prepare(
     `INSERT INTO parking_spaces
       (id, name, area, address, lat, lng, total_slots, available_slots, availability_pct,

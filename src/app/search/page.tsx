@@ -32,6 +32,7 @@ function SearchPageContent() {
   const [predictions, setPredictions] = useState<Record<string, any>>({});
   const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
   const [detectedLocation, setDetectedLocation] = useState<string>('');
+  const [dbError, setDbError] = useState<string | null>(null);
 
   useEffect(() => {
     const location = searchParams.get('location') || 'Koramangala, Bangalore';
@@ -46,17 +47,26 @@ function SearchPageContent() {
   useEffect(() => {
     const loadSpaces = async () => {
       setIsLoading(true);
+      setDbError(null);
 
-      const spaces = await getSpacesFromSql();
-      const userLocation = userCoords ?? KORAMANGALA_CENTER;
-      const spacesWithDistance = spaces.map(space => ({
-        ...space,
-        distance: calculateDistance(userLocation[0], userLocation[1], space.lat, space.lng),
-      }));
+      try {
+        const spaces = await getSpacesFromSql();
+        const userLocation = userCoords ?? KORAMANGALA_CENTER;
+        const spacesWithDistance = spaces.map(space => ({
+          ...space,
+          distance: calculateDistance(userLocation[0], userLocation[1], space.lat, space.lng),
+        }));
 
-      setLocalSpaces(spacesWithDistance);
-      applyFilters(spacesWithDistance);
-      setIsLoading(false);
+        setLocalSpaces(spacesWithDistance);
+        applyFilters(spacesWithDistance);
+      } catch (err) {
+        console.error('SQL search failed:', err);
+        setDbError(err instanceof Error ? err.message : 'Database search failed');
+        setLocalSpaces([]);
+        applyFilters([]);
+      } finally {
+        setIsLoading(false);
+      }
     };
 
     loadSpaces();
@@ -244,6 +254,15 @@ function SearchPageContent() {
                     {[1, 2, 3, 4, 5, 6].map(i => (
                       <LoadingCard key={i} />
                     ))}
+                  </div>
+                ) : dbError ? (
+                  <div className="text-center py-16">
+                    <MapPin className="w-16 h-16 text-red-500 mx-auto mb-4" />
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">Search unavailable</h3>
+                    <p className="text-gray-500 mb-6">{dbError}</p>
+                    <Button variant="secondary" onClick={() => { setDbError(null); setIsLoading(true); }} leftIcon={<X className="w-4 h-4" />}>
+                      Retry
+                    </Button>
                   </div>
                 ) : filteredSpaces.length === 0 ? (
                   <div className="text-center py-16">

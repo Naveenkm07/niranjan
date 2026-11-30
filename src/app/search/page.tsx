@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { MapPin, Filter, Grid, Map, ChevronLeft, ChevronRight, X, Brain } from 'lucide-react';
@@ -98,8 +98,11 @@ function SearchPageContent() {
     setMapZoom(zoom);
   };
 
-  const targetTime = new Date(storeSearchParams.date);
-  targetTime.setHours(storeSearchParams.time.getHours(), storeSearchParams.time.getMinutes());
+  const targetTime = useMemo(() => {
+    const t = new Date(storeSearchParams.date);
+    t.setHours(storeSearchParams.time.getHours(), storeSearchParams.time.getMinutes());
+    return t;
+  }, [storeSearchParams.date, storeSearchParams.time]);
 
   useEffect(() => {
     const preds: Record<string, any> = {};

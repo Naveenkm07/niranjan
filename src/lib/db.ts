@@ -22,11 +22,31 @@ export async function getDb(): Promise<any> {
 
   const SqlFactory = await getSQL();
   let instance: any;
+  let needsSeed = false;
+
   if (fs.existsSync(DB_PATH)) {
     const filebuffer = fs.readFileSync(DB_PATH);
     instance = new SqlFactory.Database(filebuffer);
+
+    const tableExists = instance
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='parking_spaces'"
+      )
+      .get();
+    if (!tableExists) {
+      needsSeed = true;
+    } else {
+      const count = instance
+        .prepare('SELECT COUNT(*) AS c FROM parking_spaces')
+        .get() as { c: number };
+      if (count.c === 0) needsSeed = true;
+    }
   } else {
     instance = new SqlFactory.Database();
+    needsSeed = true;
+  }
+
+  if (needsSeed) {
     initSchema(instance);
     seedIfEmpty(instance);
     saveDb(instance);

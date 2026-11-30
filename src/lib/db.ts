@@ -39,7 +39,14 @@ export async function getDb(): Promise<any> {
       const count = instance
         .prepare('SELECT COUNT(*) AS c FROM parking_spaces')
         .get() as { c: number };
-      if (count.c === 0) needsSeed = true;
+      if (count.c === 0) {
+        needsSeed = true;
+      } else {
+        const hasBadData = instance
+          .prepare("SELECT COUNT(*) AS c FROM parking_spaces WHERE images IS NULL OR images = '' OR images = '[]' OR hourly_rate IS NULL OR hourly_rate = 0")
+          .get() as { c: number };
+        if (hasBadData.c > 0) needsSeed = true;
+      }
     }
   } else {
     instance = new SqlFactory.Database();
@@ -135,10 +142,9 @@ function initSchema(instance: any): void {
 }
 
 function seedIfEmpty(instance: any): void {
-  const count = instance
-    .prepare('SELECT COUNT(*) AS c FROM parking_spaces')
-    .get() as { c: number };
-  if (count.c > 0) return;
+  instance.exec('DELETE FROM bookings');
+  instance.exec('DELETE FROM parking_spaces');
+  instance.exec('DELETE FROM users');
 
   const insertUser = instance.prepare(
     'INSERT OR IGNORE INTO users (id, name, email, phone, type) VALUES (?, ?, ?, ?, ?)'

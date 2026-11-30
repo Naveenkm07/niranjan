@@ -179,7 +179,7 @@ function SearchPageContent() {
       <div className="bg-white border-b border-gray-100 sticky top-0 z-30">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
           <SearchForm
-            initialLocation={detectedLocation || storeSearchParams.location}
+            initialLocation={storeSearchParams.location}
             initialVehicleType={storeSearchParams.vehicleType}
             initialDate={storeSearchParams.date}
             initialTime={storeSearchParams.time}

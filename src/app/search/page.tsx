@@ -30,6 +30,8 @@ function SearchPageContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [predictions, setPredictions] = useState<Record<string, any>>({});
+  const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
+  const [detectedLocation, setDetectedLocation] = useState<string>('');
 
   useEffect(() => {
     const location = searchParams.get('location') || 'Koramangala, Bangalore';
@@ -46,7 +48,7 @@ function SearchPageContent() {
       setIsLoading(true);
 
       const spaces = await getSpacesFromSql();
-      const userLocation = KORAMANGALA_CENTER;
+      const userLocation = userCoords ?? KORAMANGALA_CENTER;
       const spacesWithDistance = spaces.map(space => ({
         ...space,
         distance: calculateDistance(userLocation[0], userLocation[1], space.lat, space.lng),
@@ -59,6 +61,39 @@ function SearchPageContent() {
 
     loadSpaces();
   }, []);
+
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const coords: [number, number] = [latitude, longitude];
+        setUserCoords(coords);
+        setMapCenter(coords);
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`,
+            { headers: { 'User-Agent': 'parking-finder/1.0' } }
+          );
+          const data = await res.json();
+          const addr = data.address;
+          const name =
+            addr?.suburb ||
+            addr?.city ||
+            addr?.town ||
+            addr?.village ||
+            addr?.county ||
+            'Your Location';
+          setDetectedLocation(name);
+          document.title = `Search Parking in ${name} | Parking Finder`;
+        } catch {}
+      },
+      (err) => {
+        console.warn('Geolocation unavailable:', err.message);
+      },
+      { enableHighAccuracy: true }
+    );
+  }, [setMapCenter]);
 
   const applyFilters = useCallback((spaces: ParkingSpace[]) => {
     let result = [...spaces];
@@ -128,7 +163,7 @@ function SearchPageContent() {
       <div className="bg-white border-b border-gray-100 sticky top-0 z-30">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
           <SearchForm
-            initialLocation={storeSearchParams.location}
+            initialLocation={detectedLocation || storeSearchParams.location}
             initialVehicleType={storeSearchParams.vehicleType}
             initialDate={storeSearchParams.date}
             initialTime={storeSearchParams.time}

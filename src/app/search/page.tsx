@@ -290,7 +290,7 @@ function SearchPageContent() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
                       {filteredSpaces.map((space, index) => (
                         <ParkingSpaceCard
-                          key={space.id}
+                          key={space.id || index}
                           space={space}
                           onClick={() => handleSpaceClick(space)}
                           selected={selectedSpace?.id === space.id}
@@ -304,9 +304,9 @@ function SearchPageContent() {
                         <Brain className="w-5 h-5" /> AI Predictions for Selected Time
                       </h3>
                       <div className="space-y-3">
-                        {filteredSpaces.slice(0, 5).map(space => (
+                        {filteredSpaces.slice(0, 5).map((space, index) => (
                           <PredictionCard
-                            key={space.id}
+                            key={space.id || index}
                             spaceId={space.id}
                             spaceName={space.name}
                             prediction={predictions[space.id] || getMLPrediction(space.id, targetTime)}

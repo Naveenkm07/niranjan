@@ -47,36 +47,33 @@ function getRandomAmenities(): Amenity[] {
 }
 
 export const MOCK_PARKING_SPACES: ParkingSpace[] = baseLocations.map((loc, i) => {
-  const totalSlots = Math.floor(Math.random() * 250) + 50;
-  const availableSlots = Math.floor(Math.random() * totalSlots);
+  const hourlyRate = 20 + (i * 5);
+  const totalSlots = 100 + (i * 10);
+  const availableSlots = Math.floor(totalSlots * 0.6);
   const availabilityPct = Math.round((availableSlots / totalSlots) * 100);
-  const hourlyRate = Math.floor(Math.random() * 70) + 10;
-  const vehicleTypes = getRandomVehicleTypes();
-  const amenities = getRandomAmenities();
-  const is24h = Math.random() > 0.5;
 
   return {
     id: `PS${String(i + 1).padStart(3, '0')}`,
     name: loc.name,
     area: loc.area,
     address: `${loc.name}, ${loc.area}, Bangalore`,
-    lat: loc.lat + (Math.random() - 0.5) * 0.01,
-    lng: loc.lng + (Math.random() - 0.5) * 0.01,
+    lat: loc.lat,
+    lng: loc.lng,
     totalSlots,
     availableSlots,
     availabilityPct,
     hourlyRate,
     dailyRate: hourlyRate * 8,
     monthlyRate: hourlyRate * 180,
-    vehicleTypes,
-    amenities,
-    rating: Math.round((Math.random() * 1.4 + 3.5) * 10) / 10,
-    reviews: Math.floor(Math.random() * 450) + 50,
-    images: [`https://picsum.photos/seed/parking${i}/600/400.jpg`],
+    vehicleTypes: ['car', 'bike'],
+    amenities: ['ev_charging', 'covered', 'security'],
+    rating: 4.5,
+    reviews: 120,
+    images: [`/placeholder.svg`],
     ownerId: `OWN${String((i % 5) + 1).padStart(3, '0')}`,
     ownerName: `Parking Owner ${(i % 5) + 1}`,
-    ownerPhone: `+91 9${Math.floor(Math.random() * 900000000) + 100000000}`,
-    hours: is24h ? '24/7' : '6:00 AM - 11:00 PM',
+    ownerPhone: '+91 9876543210',
+    hours: '24/7',
     isActive: true,
   };
 });

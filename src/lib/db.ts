@@ -10,7 +10,9 @@ let db: any = null;
 
 async function getSQL(): Promise<any> {
   if (!SQL) {
-    SQL = await initSqlJs();
+    SQL = await initSqlJs({
+      locateFile: (file: string) => path.join(process.cwd(), 'public', file),
+    });
   }
   return SQL;
 }

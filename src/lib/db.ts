@@ -33,7 +33,7 @@ export async function getDb(): Promise<any> {
         "SELECT name FROM sqlite_master WHERE type='table' AND name='parking_spaces'"
       )
       .get();
-    if (!tableExists) {
+    if (!tableExists || !tableExists.name) {
       needsSeed = true;
     } else {
       const count = instance

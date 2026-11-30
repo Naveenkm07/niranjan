@@ -33,6 +33,7 @@ function SearchPageContent() {
   const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
   const [detectedLocation, setDetectedLocation] = useState<string>('');
   const [dbError, setDbError] = useState<string | null>(null);
+  const [formattedDateTime, setFormattedDateTime] = useState('');
 
   useEffect(() => {
     const location = searchParams.get('location') || 'Koramangala, Bangalore';
@@ -71,6 +72,11 @@ function SearchPageContent() {
 
     loadSpaces();
   }, []);
+
+  useEffect(() => {
+    const formatted = `${storeSearchParams.date.toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' })} at ${storeSearchParams.time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
+    setFormattedDateTime(formatted);
+  }, [storeSearchParams.date, storeSearchParams.time]);
 
   useEffect(() => {
     if (!navigator.geolocation) return;
@@ -198,7 +204,7 @@ function SearchPageContent() {
             </h1>
             <p className="text-gray-600 mt-1">
               {storeSearchParams.vehicleType.charAt(0).toUpperCase() + storeSearchParams.vehicleType.slice(1)} • 
-              {storeSearchParams.date.toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' })} at {storeSearchParams.time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
+              {formattedDateTime}
             </p>
           </div>
           <div className="flex items-center gap-3">

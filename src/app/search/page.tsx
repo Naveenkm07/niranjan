@@ -133,6 +133,12 @@ function SearchPageContent() {
     setSearchResults(result);
   }, [filters, setSearchResults]);
 
+  useEffect(() => {
+    if (localSpaces.length > 0) {
+      applyFilters(localSpaces);
+    }
+  }, [filters, localSpaces, applyFilters]);
+
   const handleSpaceClick = (space: ParkingSpace) => {
     setSelectedSpace(space);
     storeSetSelectedSpace(space);

@@ -1,18 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { CheckCircle, QrCode, Download, Share2, MapPin, Clock, Car, Calendar, CreditCard, Smartphone, Wallet } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import Image from 'next/image';
+import { CheckCircle, Download, Share2, MapPin, Clock, Car, Calendar, CreditCard, Smartphone } from 'lucide-react';
+import { cn, formatCurrency, formatDateTime } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { QRCodeDisplay, downloadBookingQrPng } from '@/components/ui/QRCodeDisplay';
+import { showToast } from '@/components/ui/Toast';
 import { Booking, PaymentMethod } from '@/types';
-import { formatCurrency, formatDateTime } from '@/lib/utils';
-
-const paymentIcons: Record<PaymentMethod, React.ReactNode> = {
-  upi: <Smartphone className="w-5 h-5" />,
-  card: <CreditCard className="w-5 h-5" />,
-  wallet: <Wallet className="w-5 h-5" />,
-};
 
 const paymentLabels: Record<PaymentMethod, string> = {
   upi: 'UPI',
@@ -48,44 +44,33 @@ export function BookingConfirmation({
     return () => clearTimeout(timer);
   }, []);
 
-  const handleDownload = () => {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    canvas.width = 400;
-    canvas.height = 400;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, 400, 400);
-    
-    ctx.fillStyle = '#000';
-    ctx.font = '24px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(booking.id, 200, 180);
-    ctx.font = '14px monospace';
-    ctx.fillText('Parking QR Code', 200, 220);
-    ctx.fillText(`${spaceName}`, 200, 250);
-    ctx.fillText(`${formatDateTime(booking.startDatetime)}`, 200, 280);
-
-    const link = document.createElement('a');
-    link.download = `parking-qr-${booking.id}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+  const handleDownload = async () => {
+    try {
+      await downloadBookingQrPng(booking, spaceName);
+      showToast('QR pass downloaded!', 'success');
+    } catch {
+      showToast('Failed to download QR pass', 'error');
+    }
   };
 
   const handleShare = async () => {
+    const text = `Booking ID: ${booking.id}\nLocation: ${spaceName}\nTime: ${formatDateTime(booking.startDatetime)} - ${formatDateTime(booking.endDatetime)}`;
     if (navigator.share) {
       try {
         await navigator.share({
           title: 'Parking Booking Confirmation',
           text: `My parking booking at ${spaceName}: ${booking.id}`,
         });
-      } catch (err) {
-        console.log('Share cancelled');
+        return;
+      } catch {
+        // Fallback to clipboard
       }
-    } else {
-      navigator.clipboard.writeText(`Booking ID: ${booking.id}\nLocation: ${spaceName}\nTime: ${formatDateTime(booking.startDatetime)} - ${formatDateTime(booking.endDatetime)}`);
-      alert('Booking details copied to clipboard!');
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Booking details copied to clipboard!', 'success');
+    } catch {
+      showToast('Unable to copy details', 'error');
     }
   };
 
@@ -115,14 +100,11 @@ export function BookingConfirmation({
           showQr ? 'animate-in slide-in-from-bottom-4 duration-500' : 'opacity-0'
         )}>
           <div className="flex items-center justify-center mb-6">
-            <div className="relative w-64 h-64 bg-white rounded-xl p-4 border border-gray-200 shadow-inner">
-              <div className="w-full h-full bg-white rounded-lg flex items-center justify-center font-mono text-lg font-bold text-gray-900 border-2 border-dashed border-gray-300">
-                {booking.id}
-              </div>
-              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-gray-500">
-                QR Code
-              </div>
-            </div>
+            <QRCodeDisplay
+              value={booking.qrCode || `PARKING|${booking.id}|${booking.spaceId}|${booking.vehicleNumber}`}
+              size={200}
+              label={booking.id}
+            />
           </div>
 
           <div className="flex justify-center gap-3 mb-6">
@@ -145,8 +127,8 @@ export function BookingConfirmation({
           </div>
           <div className="p-6 space-y-4">
             <div className="flex items-start gap-4">
-              <div className="w-20 h-20 rounded-xl bg-gray-100 flex-shrink-0 overflow-hidden">
-                <img src={spaceImage} alt={spaceName} className="w-full h-full object-cover" />
+              <div className="relative w-20 h-20 rounded-xl bg-gray-100 flex-shrink-0 overflow-hidden">
+                <Image src={spaceImage || '/placeholder.svg'} alt={spaceName} fill className="object-cover" sizes="80px" />
               </div>
               <div className="flex-1">
                 <h4 className="font-bold text-gray-900">{spaceName}</h4>

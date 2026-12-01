@@ -1,11 +1,21 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { X, ChevronDown, ChevronUp, Filter, Sliders } from 'lucide-react';
+import { useState } from 'react';
+import {
+  X,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
+  IndianRupee,
+  MapPin,
+  Activity,
+  Car,
+  Sparkles,
+  Check,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Filters, VehicleType } from '@/types';
+import { Amenity, Filters, VehicleType } from '@/types';
 import { VEHICLE_TYPES, AMENITIES } from '@/lib/mockData';
 
 interface FilterSidebarProps {
@@ -14,9 +24,18 @@ interface FilterSidebarProps {
   onReset: () => void;
   resultCount: number;
   className?: string;
-  isOpen?: boolean;
   onClose?: () => void;
 }
+
+const AMENITY_TO_FILTER_KEY: Record<
+  Amenity,
+  keyof Pick<Filters, 'evCharging' | 'covered' | 'security' | 'washroom'>
+> = {
+  ev_charging: 'evCharging',
+  covered: 'covered',
+  security: 'security',
+  washroom: 'washroom',
+};
 
 export function FilterSidebar({
   filters,
@@ -24,7 +43,6 @@ export function FilterSidebar({
   onReset,
   resultCount,
   className,
-  isOpen = true,
   onClose,
 }: FilterSidebarProps) {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
@@ -39,83 +57,119 @@ export function FilterSidebar({
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
-  const hasActiveFilters = 
-    filters.priceRange[0] > 0 ||
-    filters.priceRange[1] < 100 ||
-    filters.distance < 20 ||
-    filters.minAvailability > 0 ||
-    filters.vehicleType !== 'all' ||
-    filters.evCharging ||
-    filters.covered ||
-    filters.security;
+  const activeFilterCount =
+    (filters.priceRange[0] > 0 || filters.priceRange[1] < 150 ? 1 : 0) +
+    (filters.distance < 20 ? 1 : 0) +
+    (filters.minAvailability > 0 ? 1 : 0) +
+    (filters.vehicleType !== 'all' ? 1 : 0) +
+    (filters.evCharging ? 1 : 0) +
+    (filters.covered ? 1 : 0) +
+    (filters.security ? 1 : 0) +
+    (filters.washroom ? 1 : 0);
 
   return (
     <aside
       className={cn(
-        'bg-white rounded-2xl border border-gray-100 shadow-sm p-6',
-        'h-full sticky top-24',
+        'bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5',
+        'sticky top-36',
         className
       )}
       aria-label="Filters"
     >
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
-          <Filter className="w-5 h-5 text-blue-600" />
-          <h2 className="text-lg font-bold text-gray-900">Filters</h2>
-          {hasActiveFilters && (
-            <span className="px-2 py-0.5 text-xs font-medium bg-blue-50 text-blue-700 rounded-full">
-              Active
+          <SlidersHorizontal className="w-4 h-4 text-blue-600" />
+          <h2 className="text-base font-bold text-slate-900">Filters</h2>
+          {activeFilterCount > 0 && (
+            <span className="px-2 py-0.5 text-[11px] font-semibold bg-blue-50 text-blue-700 rounded-full tabular-nums">
+              {activeFilterCount} active
             </span>
           )}
         </div>
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100"
-            aria-label="Close filters"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        )}
+        <div className="flex items-center gap-1">
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="text-xs font-medium text-blue-600 hover:text-blue-700 px-2 py-1 rounded-lg hover:bg-blue-50 transition-colors"
+            >
+              Reset
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+              aria-label="Close filters"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         <FilterSection
-          title="Price Range"
-          icon="💰"
+          title="Hourly Rate"
+          icon={<IndianRupee className="w-4 h-4 text-slate-500" />}
           expanded={expandedSections.price}
           onToggle={() => toggleSection('price')}
         >
           <div className="space-y-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Min</span>
-              <span className="font-medium text-gray-900">₹{filters.priceRange[0]}</span>
+            <div className="flex justify-between text-xs tabular-nums">
+              <span className="text-slate-500">
+                Min: <strong className="text-slate-900">₹{filters.priceRange[0]}/hr</strong>
+              </span>
+              <span className="text-slate-500">
+                Max: <strong className="text-slate-900">₹{filters.priceRange[1]}/hr</strong>
+              </span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Max</span>
-              <span className="font-medium text-gray-900">₹{filters.priceRange[1]}</span>
+            <div className="space-y-2">
+              <input
+                type="range"
+                min={0}
+                max={150}
+                step={5}
+                value={filters.priceRange[0]}
+                onChange={(e) => {
+                  const nextMin = Math.min(Number(e.target.value), filters.priceRange[1]);
+                  onFiltersChange({ priceRange: [nextMin, filters.priceRange[1]] });
+                }}
+                className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                aria-label="Minimum hourly price"
+              />
+              <input
+                type="range"
+                min={0}
+                max={150}
+                step={5}
+                value={filters.priceRange[1]}
+                onChange={(e) => {
+                  const nextMax = Math.max(Number(e.target.value), filters.priceRange[0]);
+                  onFiltersChange({ priceRange: [filters.priceRange[0], nextMax] });
+                }}
+                className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                aria-label="Maximum hourly price"
+              />
             </div>
-            <RangeSlider
-              min={0}
-              max={100}
-              values={filters.priceRange}
-              onChange={(values) => onFiltersChange({ priceRange: values })}
-              step={5}
-              unit="₹"
-            />
+            <div className="flex justify-between text-[11px] text-slate-400 tabular-nums">
+              <span>₹0</span>
+              <span>₹150</span>
+            </div>
           </div>
         </FilterSection>
 
         <FilterSection
           title="Max Distance"
-          icon="📍"
+          icon={<MapPin className="w-4 h-4 text-slate-500" />}
           expanded={expandedSections.distance}
           onToggle={() => toggleSection('distance')}
         >
-          <div className="space-y-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Distance</span>
-              <span className="font-medium text-gray-900">{filters.distance} km</span>
+          <div className="space-y-2.5">
+            <div className="flex justify-between text-xs tabular-nums">
+              <span className="text-slate-500">Search radius</span>
+              <span className="font-semibold text-slate-900">{filters.distance} km</span>
             </div>
             <SliderInput
               min={1}
@@ -123,21 +177,21 @@ export function FilterSidebar({
               value={filters.distance}
               onChange={(value) => onFiltersChange({ distance: value })}
               step={1}
-              unit="km"
+              unit=" km"
             />
           </div>
         </FilterSection>
 
         <FilterSection
-          title="Minimum Availability"
-          icon="🟢"
+          title="Min Availability"
+          icon={<Activity className="w-4 h-4 text-slate-500" />}
           expanded={expandedSections.availability}
           onToggle={() => toggleSection('availability')}
         >
-          <div className="space-y-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Availability</span>
-              <span className="font-medium text-gray-900">{filters.minAvailability}%</span>
+          <div className="space-y-2.5">
+            <div className="flex justify-between text-xs tabular-nums">
+              <span className="text-slate-500">Minimum open bays</span>
+              <span className="font-semibold text-slate-900">{filters.minAvailability}%</span>
             </div>
             <SliderInput
               min={0}
@@ -152,100 +206,91 @@ export function FilterSidebar({
 
         <FilterSection
           title="Vehicle Type"
-          icon="🚗"
+          icon={<Car className="w-4 h-4 text-slate-500" />}
           expanded={expandedSections.vehicle}
           onToggle={() => toggleSection('vehicle')}
         >
-          <div className="space-y-2">
-            {['all', ...VEHICLE_TYPES.map(v => v.value)].map((type) => (
-              <label
-                key={type}
-                className={cn(
-                  'flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all',
-                  filters.vehicleType === type
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                    : 'text-gray-700 hover:bg-gray-50'
-                )}
-              >
-                <input
-                  type="radio"
-                  name="vehicle-type"
-                  value={type}
-                  checked={filters.vehicleType === type}
-                  onChange={() => onFiltersChange({ vehicleType: type as VehicleType | 'all' })}
-                  className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                />
-                <span className="flex items-center gap-2">
-                  {type !== 'all' && VEHICLE_TYPES.find(v => v.value === type)?.icon}
-                  <span className="font-medium capitalize">{type === 'all' ? 'All Types' : type}</span>
-                </span>
-              </label>
-            ))}
+          <div className="flex flex-wrap gap-1.5">
+            {['all', ...VEHICLE_TYPES.map((v) => v.value)].map((type) => {
+              const active = filters.vehicleType === type;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => onFiltersChange({ vehicleType: type as VehicleType | 'all' })}
+                  className={cn(
+                    'px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer capitalize',
+                    active
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  )}
+                >
+                  {type === 'all' ? 'All' : type}
+                </button>
+              );
+            })}
           </div>
         </FilterSection>
 
         <FilterSection
           title="Amenities"
-          icon="✨"
+          icon={<Sparkles className="w-4 h-4 text-slate-500" />}
           expanded={expandedSections.amenities}
           onToggle={() => toggleSection('amenities')}
         >
-          <div className="grid grid-cols-2 gap-2">
-            {AMENITIES.map((amenity) => (
-              <label
-                key={amenity.value}
-                className={cn(
-                  'flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-all',
-                  filters[amenity.value as keyof Filters]
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                    : 'text-gray-700 hover:bg-gray-50'
-                )}
-              >
-                <input
-                  type="checkbox"
-                  checked={filters[amenity.value as keyof Filters] as boolean}
-                  onChange={(e) => onFiltersChange({ [amenity.value]: e.target.checked } as Partial<Filters>)}
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                />
-                <span className="flex items-center gap-1.5">
-                  {amenity.icon}
-                  <span className="font-medium">{amenity.label}</span>
-                </span>
-              </label>
-            ))}
+          <div className="grid grid-cols-1 gap-1.5">
+            {AMENITIES.map((amenity) => {
+              const filterKey = AMENITY_TO_FILTER_KEY[amenity.value];
+              const isChecked = filters[filterKey];
+              return (
+                <button
+                  key={amenity.value}
+                  type="button"
+                  onClick={() => onFiltersChange({ [filterKey]: !isChecked })}
+                  className={cn(
+                    'flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all cursor-pointer',
+                    isChecked
+                      ? 'bg-blue-50 text-blue-800 border-blue-200'
+                      : 'bg-white text-slate-700 border-slate-200/80 hover:bg-slate-50'
+                  )}
+                >
+                  <span className="text-xs font-medium">{amenity.label}</span>
+                  <span
+                    className={cn(
+                      'w-4 h-4 rounded-md flex items-center justify-center border transition-colors',
+                      isChecked
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : 'border-slate-300 bg-white'
+                    )}
+                  >
+                    {isChecked && <Check className="w-3 h-3" />}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </FilterSection>
       </div>
 
-      <div className="mt-8 pt-6 border-t border-gray-100 flex flex-col gap-3">
-        <Button
-          variant={hasActiveFilters ? 'secondary' : 'outline'}
-          fullWidth
-          onClick={onReset}
-          leftIcon={<X className="w-4 h-4" />}
-        >
-          Clear All Filters
-        </Button>
-        <Button
-          variant="primary"
-          fullWidth
-          className="mt-2"
-        >
-          <span className="flex items-center justify-center gap-2">
-            Show Results
-            <span className="px-2 py-0.5 text-xs font-medium bg-white/20 rounded-full">
-              {resultCount}
-            </span>
-          </span>
-        </Button>
-      </div>
+      {onClose && (
+        <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-2">
+          <Button variant="primary" fullWidth onClick={onClose}>
+            Show {resultCount} Results
+          </Button>
+          {activeFilterCount > 0 && (
+            <Button variant="outline" fullWidth onClick={onReset}>
+              Clear All Filters
+            </Button>
+          )}
+        </div>
+      )}
     </aside>
   );
 }
 
 interface FilterSectionProps {
   title: string;
-  icon: string;
+  icon: React.ReactNode;
   expanded: boolean;
   onToggle: () => void;
   children: React.ReactNode;
@@ -253,128 +298,24 @@ interface FilterSectionProps {
 
 function FilterSection({ title, icon, expanded, onToggle, children }: FilterSectionProps) {
   return (
-    <div className="border border-gray-100 rounded-xl overflow-hidden">
+    <div className="border border-slate-200/70 rounded-xl overflow-hidden">
       <button
+        type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100 transition-colors"
+        className="w-full flex items-center justify-between px-3.5 py-3 bg-slate-50/80 hover:bg-slate-100/80 transition-colors cursor-pointer"
         aria-expanded={expanded}
       >
-        <div className="flex items-center gap-3">
-          <span className="text-xl">{icon}</span>
-          <h3 className="font-semibold text-gray-900">{title}</h3>
+        <div className="flex items-center gap-2">
+          {icon}
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">{title}</h3>
         </div>
         {expanded ? (
-          <ChevronUp className="w-5 h-5 text-gray-500" />
+          <ChevronUp className="w-4 h-4 text-slate-400" />
         ) : (
-          <ChevronDown className="w-5 h-5 text-gray-500" />
+          <ChevronDown className="w-4 h-4 text-slate-400" />
         )}
       </button>
-      {expanded && (
-        <div className="p-4 animate-in slide-in-from-top-2 duration-200">
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface RangeSliderProps {
-  min: number;
-  max: number;
-  values: [number, number];
-  onChange: (values: [number, number]) => void;
-  step?: number;
-  unit?: string;
-}
-
-function RangeSlider({ min, max, values, onChange, step = 1, unit = '' }: RangeSliderProps) {
-  const [localValues, setLocalValues] = useState(values);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([null, null]);
-  const activeThumb = useRef<-1 | 0 | 1>(-1);
-
-  useEffect(() => {
-    setLocalValues(values);
-    updateThumbPositions();
-  }, [values]);
-
-  const updateThumbPositions = () => {
-    if (!trackRef.current) return;
-    const trackWidth = trackRef.current.offsetWidth;
-    const leftPercent = ((localValues[0] - min) / (max - min)) * 100;
-    const rightPercent = ((localValues[1] - min) / (max - min)) * 100;
-    
-    thumbRefs.current[0]?.style.setProperty('--left', `${leftPercent}%`);
-    thumbRefs.current[1]?.style.setProperty('--left', `${rightPercent}%`);
-    
-    trackRef.current.style.setProperty('--range-start', `${leftPercent}%`);
-    trackRef.current.style.setProperty('--range-end', `${rightPercent}%`);
-  };
-
-  const handleMouseDown = (index: 0 | 1, e: React.MouseEvent) => {
-    e.preventDefault();
-    activeThumb.current = index;
-    
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      if (!trackRef.current) return;
-      const rect = trackRef.current.getBoundingClientRect();
-      let percent = ((moveEvent.clientX - rect.left) / rect.width) * 100;
-      percent = Math.max(0, Math.min(100, percent));
-      
-      const value = Math.round(min + (percent / 100) * (max - min));
-      const steppedValue = Math.round(value / step) * step;
-      const clampedValue = Math.max(min, Math.min(max, steppedValue));
-      
-      const newValues = [...localValues] as [number, number];
-      newValues[index] = clampedValue;
-      newValues.sort((a, b) => a - b);
-      
-      setLocalValues(newValues);
-      updateThumbPositions();
-    };
-    
-    const handleMouseUp = () => {
-      activeThumb.current = -1;
-      onChange(localValues);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-    
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-  };
-
-  return (
-    <div className="relative" ref={trackRef}>
-      <div
-        className="absolute inset-0 h-1.5 bg-gray-200 rounded-full"
-        style={{
-          background: `
-            linear-gradient(to right,
-              transparent var(--range-start, 0%),
-              #3b82f6 var(--range-start, 0%),
-              #3b82f6 var(--range-end, 100%),
-              transparent var(--range-end, 100%)
-            )
-          `
-        }}
-      />
-      {[0, 1].map((index) => (
-        <button
-          key={index}
-          ref={(el) => { thumbRefs.current[index] = el; }}
-          onMouseDown={(e) => handleMouseDown(index as 0 | 1, e)}
-          className="absolute top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white border-2 border-blue-600 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-transform hover:scale-110 z-10"
-          style={{
-            left: `var(--left, ${index === 0 ? 0 : 100}%)`,
-            transform: 'translate(-50%, -50%)',
-          }}
-          aria-label={index === 0 ? 'Minimum value' : 'Maximum value'}
-          aria-valuemin={min}
-          aria-valuemax={max}
-          aria-valuenow={localValues[index]}
-        />
-      ))}
+      {expanded && <div className="p-3.5 bg-white">{children}</div>}
     </div>
   );
 }
@@ -390,7 +331,7 @@ interface SliderInputProps {
 
 function SliderInput({ min, max, value, onChange, step = 1, unit = '' }: SliderInputProps) {
   return (
-    <div className="relative">
+    <div>
       <input
         type="range"
         min={min}
@@ -398,10 +339,10 @@ function SliderInput({ min, max, value, onChange, step = 1, unit = '' }: SliderI
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+        className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
         aria-label={`${unit} slider`}
       />
-      <div className="flex justify-between text-xs text-gray-500 mt-1">
+      <div className="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
         <span>{min}{unit}</span>
         <span>{max}{unit}</span>
       </div>

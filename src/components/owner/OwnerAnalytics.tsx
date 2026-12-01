@@ -1,9 +1,21 @@
 'use client';
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area } from 'recharts';
-import { cn } from '@/lib/utils';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  AreaChart,
+  Area,
+} from 'recharts';
+import { toDate, toLocalDateInputValue } from '@/lib/utils';
 import { ParkingSpace, Booking } from '@/types';
-import { formatCurrency } from '@/lib/utils';
 
 interface OwnerAnalyticsProps {
   spaces: ParkingSpace[];
@@ -12,16 +24,16 @@ interface OwnerAnalyticsProps {
 
 const COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
-const formatRevenue = (value: number | undefined) => `₹${(value ?? 0).toLocaleString()}`;
-const formatCount = (value: number | undefined) => `${value ?? 0} bookings`;
-const formatPercent = (value: number | undefined) => `${(value ?? 0) * 100}%`;
-const formatOccupancy = (value: number | undefined) => `${value ?? 0}%`;
+const formatRevenue = (value: number | string | undefined) =>
+  `₹${Number(value ?? 0).toLocaleString('en-IN')}`;
+const formatCount = (value: number | string | undefined) => `${Number(value ?? 0)} bookings`;
+const formatOccupancy = (value: number | string | undefined) => `${Number(value ?? 0)}%`;
 
 export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
-  const completedBookings = bookings.filter(b => b.status === 'completed');
-  
-  const dailyRevenue = completedBookings.reduce((acc, booking) => {
-    const date = new Date(booking.createdAt).toISOString().split('T')[0];
+  const paidBookings = bookings.filter((b) => b.status !== 'cancelled');
+
+  const dailyRevenue = paidBookings.reduce((acc, booking) => {
+    const date = toLocalDateInputValue(booking.createdAt);
     acc[date] = (acc[date] || 0) + booking.totalPrice;
     return acc;
   }, {} as Record<string, number>);
@@ -31,7 +43,7 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
     .slice(-30)
     .map(([date, revenue]) => ({ date, revenue }));
 
-  const vehicleDistribution = completedBookings.reduce((acc, booking) => {
+  const vehicleDistribution = paidBookings.reduce((acc, booking) => {
     acc[booking.vehicleType] = (acc[booking.vehicleType] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
@@ -42,20 +54,26 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
     count,
   }));
 
-  const occupancyData = spaces.map(space => ({
-    name: space.name.length > 15 ? space.name.slice(0, 15) + '...' : space.name,
+  const occupancyData = spaces.map((space) => ({
+    name: space.name.length > 15 ? `${space.name.slice(0, 15)}...` : space.name,
     occupancy: 100 - space.availabilityPct,
     availability: space.availabilityPct,
     totalSlots: space.totalSlots,
   }));
 
-  const monthlyRevenue = completedBookings.reduce((acc, booking) => {
-    const month = new Date(booking.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const monthlyRevenue = paidBookings.reduce((acc, booking) => {
+    const month = toDate(booking.createdAt).toLocaleDateString('en-US', {
+      month: 'short',
+      year: 'numeric',
+    });
     acc[month] = (acc[month] || 0) + booking.totalPrice;
     return acc;
   }, {} as Record<string, number>);
 
-  const monthlyData = Object.entries(monthlyRevenue).map(([month, revenue]) => ({ month, revenue }));
+  const monthlyData = Object.entries(monthlyRevenue).map(([month, revenue]) => ({
+    month,
+    revenue,
+  }));
 
   return (
     <div className="space-y-8">
@@ -76,12 +94,29 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} />
-              <YAxis stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} tickFormatter={formatRevenue as any} />
-              <Tooltip
-                contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                formatter={formatRevenue as any}
+              <YAxis
+                stroke="#9ca3af"
+                fontSize={12}
+                tick={{ fill: '#6b7280' }}
+                tickFormatter={(v) => formatRevenue(v)}
               />
-              <Area type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenue)" />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#fff',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                }}
+                formatter={(value) => formatRevenue(value as number)}
+              />
+              <Area
+                type="monotone"
+                dataKey="revenue"
+                stroke="#3b82f6"
+                strokeWidth={2}
+                fillOpacity={1}
+                fill="url(#colorRevenue)"
+              />
             </AreaChart>
           </ResponsiveContainer>
         </AnalyticsCard>
@@ -91,10 +126,20 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
             <BarChart data={monthlyData.length > 0 ? monthlyData : [{ month: 'No Data', revenue: 0 }]}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} />
-              <YAxis stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} tickFormatter={formatRevenue as any} />
+              <YAxis
+                stroke="#9ca3af"
+                fontSize={12}
+                tick={{ fill: '#6b7280' }}
+                tickFormatter={(v) => formatRevenue(v)}
+              />
               <Tooltip
-                contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                formatter={formatRevenue as any}
+                contentStyle={{
+                  backgroundColor: '#fff',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                }}
+                formatter={(value) => formatRevenue(value as number)}
               />
               <Bar dataKey="revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} />
             </BarChart>
@@ -104,55 +149,84 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <AnalyticsCard title="Bookings by Vehicle Type">
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={vehicleData.length > 0 ? vehicleData : [{ name: 'No Data', value: 1 }]}
-                cx="50%"
-                cy="50%"
-                innerRadius={60}
-                outerRadius={100}
-                paddingAngle={2}
-                dataKey="value"
-                nameKey="name"
-                label={({ name, percent }) => `${name} ${percent ? (percent * 100).toFixed(0) : 0}%`}
-                labelLine={false}
-              >
-                {vehicleData.map((_, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+          {vehicleData.length === 0 ? (
+            <div className="h-[300px] flex items-center justify-center text-gray-500 text-sm">
+              No active or completed bookings yet
+            </div>
+          ) : (
+            <>
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={vehicleData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={100}
+                    paddingAngle={2}
+                    dataKey="value"
+                    nameKey="name"
+                    label={({ name, percent }) => `${name} ${percent ? (percent * 100).toFixed(0) : 0}%`}
+                    labelLine={false}
+                  >
+                    {vehicleData.map((item, index) => (
+                      <Cell key={item.name} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#fff',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                    }}
+                    formatter={(value) => formatCount(value as number)}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="flex flex-wrap justify-center gap-4 mt-4">
+                {vehicleData.map((item, index) => (
+                  <div key={item.name} className="flex items-center gap-2 text-sm">
+                    <span
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                    />
+                    <span>
+                      {item.name}: {item.count}
+                    </span>
+                  </div>
                 ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                formatter={formatCount as any}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="flex flex-wrap justify-center gap-4 mt-4">
-            {vehicleData.map((item, index) => (
-              <div key={item.name} className="flex items-center gap-2 text-sm">
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                <span>{item.name}: {item.count}</span>
               </div>
-            ))}
-          </div>
+            </>
+          )}
         </AnalyticsCard>
 
         <AnalyticsCard title="Space Occupancy Rate">
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={occupancyData.length > 0 ? occupancyData : [{ name: 'No Data', occupancy: 0, availability: 0, totalSlots: 0 }]}>
+            <BarChart
+              data={
+                occupancyData.length > 0
+                  ? occupancyData
+                  : [{ name: 'No Spaces', occupancy: 0, availability: 0, totalSlots: 0 }]
+              }
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis dataKey="name" stroke="#9ca3af" fontSize={11} tick={{ fill: '#6b7280' }} />
               <YAxis stroke="#9ca3af" fontSize={12} tick={{ fill: '#6b7280' }} domain={[0, 100]} />
               <Tooltip
-                contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                formatter={formatOccupancy as any}
+                contentStyle={{
+                  backgroundColor: '#fff',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                }}
+                formatter={(value) => formatOccupancy(value as number)}
               />
               <Bar dataKey="occupancy" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
           <div className="mt-4 space-y-2 max-h-40 overflow-y-auto">
-            {occupancyData.map((space, index) => (
+            {occupancyData.map((space) => (
               <div key={space.name} className="flex items-center justify-between text-sm">
                 <span className="text-gray-600 truncate pr-2">{space.name}</span>
                 <div className="flex items-center gap-2">
@@ -162,7 +236,9 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
                       style={{ width: `${space.occupancy}%` }}
                     />
                   </div>
-                  <span className="text-xs font-medium text-gray-500">{space.occupancy.toFixed(0)}%</span>
+                  <span className="text-xs font-medium text-gray-500">
+                    {space.occupancy.toFixed(0)}%
+                  </span>
                 </div>
               </div>
             ))}
@@ -172,10 +248,24 @@ export function OwnerAnalytics({ spaces, bookings }: OwnerAnalyticsProps) {
 
       <AnalyticsCard title="Key Metrics Summary">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <MetricItem label="Total Spaces" value={spaces.length} icon="🅿️" color="blue" />
-          <MetricItem label="Total Slots" value={spaces.reduce((sum, s) => sum + s.totalSlots, 0)} icon="🚗" color="green" />
-          <MetricItem label="Avg. Occupancy" value={`${occupancyData.length > 0 ? (occupancyData.reduce((sum, s) => sum + s.occupancy, 0) / occupancyData.length).toFixed(1) : 0}%`} icon="📊" color="purple" />
-          <MetricItem label="Total Bookings" value={bookings.length} icon="📋" color="orange" />
+          <MetricItem label="Total Spaces" value={spaces.length} icon="🅿️" />
+          <MetricItem
+            label="Total Slots"
+            value={spaces.reduce((sum, s) => sum + s.totalSlots, 0)}
+            icon="🚗"
+          />
+          <MetricItem
+            label="Avg. Occupancy"
+            value={`${
+              occupancyData.length > 0
+                ? (
+                    occupancyData.reduce((sum, s) => sum + s.occupancy, 0) / occupancyData.length
+                  ).toFixed(1)
+                : 0
+            }%`}
+            icon="📊"
+          />
+          <MetricItem label="Total Bookings" value={bookings.length} icon="📋" />
         </div>
       </AnalyticsCard>
     </div>
@@ -191,14 +281,15 @@ function AnalyticsCard({ title, children }: { title: string; children: React.Rea
   );
 }
 
-function MetricItem({ label, value, icon, color }: { label: string; value: string | number; icon: string; color: string }) {
-  const colors = {
-    blue: 'bg-blue-50 text-blue-600',
-    green: 'bg-green-50 text-green-600',
-    purple: 'bg-purple-50 text-purple-600',
-    orange: 'bg-orange-50 text-orange-600',
-  };
-
+function MetricItem({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: string | number;
+  icon: string;
+}) {
   return (
     <div className="p-4 rounded-xl border border-gray-100">
       <div className="flex items-center gap-3 mb-2">

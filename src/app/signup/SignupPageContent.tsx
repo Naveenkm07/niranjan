@@ -3,19 +3,20 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Mail, Lock, Eye, EyeOff, User, Building2, UserCheck } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AuthLayout } from '@/components/layout/MainLayout';
 import { useAppStore } from '@/lib/store';
 import { showToast } from '@/components/ui/Toast';
+import { signupWithSql } from '@/app/actions';
 
 export function SignupPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, setUserType } = useAppStore();
-  const defaultType = searchParams.get('type') || 'user';
+  const defaultType = searchParams.get('type') === 'owner' ? 'owner' : 'user';
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -24,17 +25,20 @@ export function SignupPageContent() {
     phone: '',
     password: '',
     confirmPassword: '',
-    userType: defaultType,
+    userType: defaultType as 'user' | 'owner',
     terms: false,
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleChange = (field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const handleChange = <K extends keyof typeof formData>(
+    field: K,
+    value: (typeof formData)[K]
+  ) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }));
+      setErrors((prev) => ({ ...prev, [field]: '' }));
     }
   };
 
@@ -43,12 +47,20 @@ export function SignupPageContent() {
     if (!formData.firstName.trim()) newErrors.firstName = 'First name is required';
     if (!formData.lastName.trim()) newErrors.lastName = 'Last name is required';
     if (!formData.email.trim()) newErrors.email = 'Email is required';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Invalid email format';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'Invalid email format';
+    }
     if (!formData.phone.trim()) newErrors.phone = 'Phone number is required';
-    else if (!/^\+?[\d\s-]{10,}$/.test(formData.phone)) newErrors.phone = 'Invalid phone number';
+    else if (!/^\+?[\d\s-]{10,}$/.test(formData.phone)) {
+      newErrors.phone = 'Invalid phone number';
+    }
     if (!formData.password) newErrors.password = 'Password is required';
-    else if (formData.password.length < 8) newErrors.password = 'Password must be at least 8 characters';
-    if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
+    else if (formData.password.length < 8) {
+      newErrors.password = 'Password must be at least 8 characters';
+    }
+    if (formData.password !== formData.confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match';
+    }
     if (!formData.terms) newErrors.terms = 'You must accept the terms and conditions';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -60,22 +72,26 @@ export function SignupPageContent() {
 
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      const newUser = {
-        id: `USR${Date.now().toString(36).toUpperCase()}`,
-        name: `${formData.firstName} ${formData.lastName}`,
-        email: formData.email,
-        phone: formData.phone,
-        type: formData.userType as 'user' | 'owner',
-      };
-      
-      login(newUser);
-      setUserType(formData.userType as 'user' | 'owner');
-      showToast(`Welcome, ${newUser.name}!`, 'success');
-      router.push(formData.userType === 'owner' ? '/owner' : '/');
+      const result = await signupWithSql({
+        name: `${formData.firstName.trim()} ${formData.lastName.trim()}`,
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        password: formData.password,
+        type: formData.userType,
+      });
+
+      if (result.error || !result.user) {
+        setErrors({ form: result.error || 'Registration failed' });
+        showToast(result.error || 'Registration failed', 'error');
+        return;
+      }
+
+      login(result.user);
+      setUserType(result.user.type);
+      showToast(`Welcome, ${result.user.name}!`, 'success');
+      router.push(result.user.type === 'owner' ? '/owner' : '/');
       router.refresh();
-    } catch (error) {
+    } catch {
       setErrors({ form: 'Registration failed. Please try again.' });
       showToast('Registration failed', 'error');
     } finally {
@@ -151,7 +167,7 @@ export function SignupPageContent() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-gray-400 hover:text-gray-600 pointer-events-auto"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -176,12 +192,14 @@ export function SignupPageContent() {
         <div className="space-y-3">
           <label className="block text-sm font-medium text-gray-700">Account Type *</label>
           <div className="grid grid-cols-2 gap-3">
-            <label className={cn(
-              'flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all',
-              formData.userType === 'user'
-                ? 'border-blue-500 bg-blue-50'
-                : 'border-gray-200 hover:border-gray-300'
-            )}>
+            <label
+              className={cn(
+                'flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all',
+                formData.userType === 'user'
+                  ? 'border-blue-500 bg-blue-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              )}
+            >
               <input
                 type="radio"
                 name="userType"
@@ -192,15 +210,17 @@ export function SignupPageContent() {
               />
               <div className="flex flex-col">
                 <span className="font-medium">Find Parking</span>
-                <span className="text-xs text-gray-500">Search, book & manage parking spots</span>
+                <span className="text-xs text-gray-500">Search &amp; book spots</span>
               </div>
             </label>
-            <label className={cn(
-              'flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all',
-              formData.userType === 'owner'
-                ? 'border-blue-500 bg-blue-50'
-                : 'border-gray-200 hover:border-gray-300'
-            )}>
+            <label
+              className={cn(
+                'flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all',
+                formData.userType === 'owner'
+                  ? 'border-blue-500 bg-blue-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              )}
+            >
               <input
                 type="radio"
                 name="userType"
@@ -211,18 +231,20 @@ export function SignupPageContent() {
               />
               <div className="flex flex-col">
                 <span className="font-medium">List Spaces</span>
-                <span className="text-xs text-gray-500">Earn by listing your parking space</span>
+                <span className="text-xs text-gray-500">Manage parking spaces</span>
               </div>
             </label>
           </div>
         </div>
 
-        <label className={cn(
-          'flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all',
-          formData.terms
-            ? 'border-blue-500 bg-blue-50'
-            : 'border-gray-200 hover:border-gray-300'
-        )}>
+        <label
+          className={cn(
+            'flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all',
+            formData.terms
+              ? 'border-blue-500 bg-blue-50'
+              : 'border-gray-200 hover:border-gray-300'
+          )}
+        >
           <input
             type="checkbox"
             checked={formData.terms}
@@ -231,9 +253,13 @@ export function SignupPageContent() {
           />
           <div className="text-sm text-gray-600">
             I agree to the{' '}
-            <Link href="/terms" className="text-blue-600 hover:underline">Terms of Service</Link>
-            {' '}and{' '}
-            <Link href="/privacy" className="text-blue-600 hover:underline">Privacy Policy</Link>
+            <Link href="/terms" className="text-blue-600 hover:underline">
+              Terms of Service
+            </Link>{' '}
+            and{' '}
+            <Link href="/privacy" className="text-blue-600 hover:underline">
+              Privacy Policy
+            </Link>
           </div>
         </label>
         {errors.terms && <p className="text-sm text-red-600 ml-1">{errors.terms}</p>}
@@ -242,24 +268,6 @@ export function SignupPageContent() {
           Create Account
         </Button>
       </form>
-
-      <div className="relative my-6">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-gray-200" />
-        </div>
-        <div className="relative flex justify-center text-sm">
-          <span className="px-4 bg-white text-gray-500">Or sign up with</span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" type="button" leftIcon={<Mail className="w-4 h-4" />}>
-          Google
-        </Button>
-        <Button variant="outline" type="button" leftIcon={<User className="w-4 h-4" />}>
-          Apple
-        </Button>
-      </div>
 
       <p className="mt-8 text-center text-sm text-gray-600">
         Already have an account?{' '}

@@ -1,10 +1,15 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { MapPin, Calendar, Clock, Search, Car, Bike, Zap, Truck } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { MapPin, Calendar, Clock, Search, Car, LocateFixed } from 'lucide-react';
+import {
+  cn,
+  toLocalDateInputValue,
+  toLocalTimeInputValue,
+  parseLocalDate,
+  parseLocalTime,
+} from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { VehicleType } from '@/types';
 import { VEHICLE_TYPES } from '@/lib/mockData';
 
@@ -15,7 +20,7 @@ interface SearchFormProps {
   initialTime?: Date;
   onSearch: (params: {
     location: string;
-    vehicleType: VehicleType;
+    vehicleType: VehicleType | 'all';
     date: Date;
     time: Date;
   }) => void;
@@ -24,9 +29,24 @@ interface SearchFormProps {
   showVehicleType?: boolean;
 }
 
+const POPULAR_LOCATIONS = [
+  'Koramangala, Bangalore',
+  'Whitefield, Bangalore',
+  'Indiranagar, Bangalore',
+  'Electronic City, Bangalore',
+  'Hebbal, Bangalore',
+  'Jayanagar, Bangalore',
+  'Malleswaram, Bangalore',
+  'Rajajinagar, Bangalore',
+  'Bannerghatta Road, Bangalore',
+  'Sarjapur Road, Bangalore',
+  'Bellandur, Bangalore',
+  'JP Nagar, Bangalore',
+];
+
 export function SearchForm({
   initialLocation = '',
-  initialVehicleType = 'car',
+  initialVehicleType = 'all',
   initialDate,
   initialTime,
   onSearch,
@@ -36,28 +56,15 @@ export function SearchForm({
 }: SearchFormProps) {
   const [location, setLocation] = useState(initialLocation);
   const [vehicleType, setVehicleType] = useState<VehicleType | 'all'>(initialVehicleType);
-  const [date, setDate] = useState(initialDate || new Date());
-  const [time, setTime] = useState(initialTime || new Date());
+  const [dateStr, setDateStr] = useState(() => toLocalDateInputValue(initialDate || new Date()));
+  const [timeStr, setTimeStr] = useState(() => toLocalTimeInputValue(initialTime || new Date()));
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const popularLocations = [
-    'Koramangala, Bangalore',
-    'Whitefield, Bangalore',
-    'Indiranagar, Bangalore',
-    'Electronic City, Bangalore',
-    'Hebbal, Bangalore',
-    'Jayanagar, Bangalore',
-    'Malleswaram, Bangalore',
-    'Rajajinagar, Bangalore',
-    'Bannerghatta Road, Bangalore',
-    'Sarjapur Road, Bangalore',
-  ];
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (inputRef.current && !inputRef.current.contains(e.target as Node)) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setShowSuggestions(false);
       }
     };
@@ -68,8 +75,8 @@ export function SearchForm({
 
   const handleLocationChange = (value: string) => {
     setLocation(value);
-    if (value.length > 1) {
-      const filtered = popularLocations.filter((loc) =>
+    if (value.trim().length > 1) {
+      const filtered = POPULAR_LOCATIONS.filter((loc) =>
         loc.toLowerCase().includes(value.toLowerCase())
       );
       setSuggestions(filtered);
@@ -87,50 +94,76 @@ export function SearchForm({
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!location.trim()) return;
+    setShowSuggestions(false);
+    const parsedDate = parseLocalDate(dateStr);
+    const parsedTime = parseLocalTime(timeStr, parsedDate);
     onSearch({
       location: location.trim(),
-      vehicleType: vehicleType === 'all' ? 'car' : vehicleType,
-      date,
-      time,
+      vehicleType,
+      date: parsedDate,
+      time: parsedTime,
     });
   };
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const minDate = today.toISOString().split('T')[0];
+  const minDate = toLocalDateInputValue(new Date());
 
   return (
-    <form onSubmit={handleSearch} className={cn('space-y-4 md:space-y-0 md:flex md:items-end md:gap-4', className)} noValidate>
-      <div className="relative flex-1 min-w-0">
+    <form
+      onSubmit={handleSearch}
+      className={cn('grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5', className)}
+      noValidate
+    >
+      <div className="relative sm:col-span-2 lg:flex-1 min-w-0" ref={containerRef}>
         <label htmlFor="location" className="sr-only">
           Location
         </label>
         <div className="relative">
-          <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" />
+          <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
           <input
-            ref={inputRef}
             id="location"
             type="text"
             value={location}
             onChange={(e) => handleLocationChange(e.target.value)}
-            onFocus={() => location.length > 1 && setShowSuggestions(true)}
-            placeholder="Enter area, landmark, or 'Current Location'"
-            className="w-full pl-12 pr-4 py-4 text-base bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+            onFocus={() => location.trim().length > 1 && setShowSuggestions(true)}
+            placeholder="Enter area, landmark, or 'Near Me'"
+            className="w-full pl-10 pr-10 py-3 text-sm sm:text-base bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
             autoComplete="off"
             required
           />
+          <button
+            type="button"
+            onClick={() => {
+              setLocation('Near Me');
+              setShowSuggestions(false);
+              const parsedDate = parseLocalDate(dateStr);
+              const parsedTime = parseLocalTime(timeStr, parsedDate);
+              onSearch({
+                location: 'Near Me',
+                vehicleType,
+                date: parsedDate,
+                time: parsedTime,
+              });
+            }}
+            title="Use Current Location"
+            aria-label="Use Current Location"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+          >
+            <LocateFixed className="w-4 h-4" />
+          </button>
           {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
-              <div className="px-3 py-2 text-xs text-gray-500 border-b border-gray-100">Popular locations</div>
+            <div className="absolute z-50 top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+              <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                Popular locations
+              </div>
               <ul className="max-h-60 overflow-y-auto">
                 {suggestions.map((suggestion) => (
                   <li key={suggestion}>
                     <button
                       type="button"
                       onClick={() => handleSuggestionClick(suggestion)}
-                      className="w-full px-4 py-3 text-left text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-2"
+                      className="w-full px-3.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2 cursor-pointer"
                     >
-                      <MapPin className="w-4 h-4 text-gray-400" />
+                      <MapPin className="w-4 h-4 text-slate-400" />
                       {suggestion}
                     </button>
                   </li>
@@ -142,7 +175,7 @@ export function SearchForm({
       </div>
 
       {showVehicleType && (
-        <div className="w-full md:w-48">
+        <div className="w-full md:w-44">
           <label htmlFor="vehicle-type" className="sr-only">
             Vehicle Type
           </label>
@@ -151,17 +184,17 @@ export function SearchForm({
               id="vehicle-type"
               value={vehicleType}
               onChange={(e) => setVehicleType(e.target.value as VehicleType | 'all')}
-              className="w-full pl-10 pr-4 py-4 text-base bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none cursor-pointer"
+              className="w-full pl-9 pr-4 py-3 text-sm sm:text-base bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none cursor-pointer"
             >
               <option value="all">All Vehicles</option>
               {VEHICLE_TYPES.map((v) => (
                 <option key={v.value} value={v.value}>
-                  {v.icon} {v.label}
+                  {v.label}
                 </option>
               ))}
             </select>
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-              <Car className="w-5 h-5" />
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+              <Car className="w-4 h-4" />
             </div>
           </div>
         </div>
@@ -172,44 +205,45 @@ export function SearchForm({
           Date
         </label>
         <div className="relative">
-          <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" />
+          <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" aria-hidden="true" />
           <input
             id="date"
             type="date"
-            value={date.toISOString().split('T')[0]}
-            onChange={(e) => setDate(new Date(e.target.value))}
+            value={dateStr}
+            onChange={(e) => setDateStr(e.target.value)}
             min={minDate}
-            className="w-full pl-12 pr-4 py-4 text-base bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full pl-10 pr-3 py-3 text-sm sm:text-base bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             required
           />
         </div>
       </div>
 
-      <div className="w-full md:w-40">
+      <div className="w-full md:w-36">
         <label htmlFor="time" className="sr-only">
           Time
         </label>
         <div className="relative">
-          <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" />
+          <Clock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" aria-hidden="true" />
           <input
             id="time"
             type="time"
-            value={time.toTimeString().slice(0, 5)}
-            onChange={(e) => setTime(new Date(`2000-01-01T${e.target.value}`))}
-            className="w-full pl-12 pr-4 py-4 text-base bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            value={timeStr}
+            onChange={(e) => setTimeStr(e.target.value)}
+            className="w-full pl-10 pr-3 py-3 text-sm sm:text-base bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             required
           />
         </div>
       </div>
 
-      <button
+      <Button
         type="submit"
+        isLoading={isLoading}
         disabled={isLoading || !location.trim()}
-        className="w-full md:w-auto px-8 py-4 text-base font-semibold text-white bg-gradient-to-r from-blue-900 to-blue-600 rounded-xl hover:from-blue-800 hover:to-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-blue-500/25 flex items-center gap-2"
+        className="w-full md:w-auto px-6 py-3"
+        leftIcon={<Search className="w-4 h-4" />}
       >
-        <Search className="w-5 h-5" aria-hidden="true" />
         {isLoading ? 'Searching...' : 'Find Parking'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -250,7 +284,7 @@ export function QuickSearch({ onSearch, className }: QuickSearchProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search parking by area, landmark, or 'Near Me'..."
-            className="w-full pl-14 pr-16 py-5 text-lg bg-white border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-lg"
+            className="w-full pl-14 pr-36 py-5 text-lg bg-white border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-lg"
             autoComplete="off"
             required
           />
@@ -264,9 +298,22 @@ export function QuickSearch({ onSearch, className }: QuickSearchProps) {
           <button
             key={search}
             type="button"
-            onClick={() => { setQuery(search); onSearch(search); }}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-full hover:bg-gray-50 hover:border-gray-400 transition-all"
+            onClick={() => {
+              setQuery(search);
+              onSearch(search);
+            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-full border transition-all cursor-pointer',
+              search === 'Near Me'
+                ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                : 'text-slate-700 bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-2xs'
+            )}
           >
+            {search === 'Near Me' ? (
+              <LocateFixed className="w-3.5 h-3.5" />
+            ) : (
+              <MapPin className="w-3.5 h-3.5 text-slate-400" />
+            )}
             {search}
           </button>
         ))}

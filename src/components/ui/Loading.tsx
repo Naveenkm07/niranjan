@@ -86,7 +86,7 @@ interface LoadingCardProps {
   lines?: number;
 }
 
-export function LoadingCard({ className, showImage = true, lines = 3 }: LoadingCardProps) {
+export function LoadingCard({ className, showImage = true }: LoadingCardProps) {
   return (
     <div className={cn('bg-white rounded-2xl border border-gray-100 p-6', className)}>
       {showImage && (

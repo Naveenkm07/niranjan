@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   phone TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('user', 'owner')),
+  password TEXT,
   avatar TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -40,13 +41,14 @@ CREATE TABLE IF NOT EXISTS parking_spaces (
 
 CREATE TABLE IF NOT EXISTS bookings (
   id TEXT PRIMARY KEY,
+  user_id TEXT,
   space_id TEXT NOT NULL,
   space_name TEXT NOT NULL,
   vehicle_number TEXT NOT NULL,
   vehicle_type TEXT NOT NULL,
   start_datetime TEXT NOT NULL,
   end_datetime TEXT NOT NULL,
-  duration_hours INTEGER NOT NULL,
+  duration_hours REAL NOT NULL,
   total_price INTEGER NOT NULL,
   hourly_rate INTEGER NOT NULL,
   payment_method TEXT NOT NULL CHECK (payment_method IN ('upi', 'card', 'wallet')),
@@ -60,3 +62,4 @@ CREATE INDEX IF NOT EXISTS idx_parking_spaces_area ON parking_spaces(area);
 CREATE INDEX IF NOT EXISTS idx_parking_spaces_owner ON parking_spaces(owner_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_space ON bookings(space_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status);
+CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);

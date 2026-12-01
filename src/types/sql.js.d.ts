@@ -1,24 +1,33 @@
 declare module 'sql.js' {
-  class Database {
-    constructor(buffer?: Uint8Array | null);
-    exec(sql: string): void;
-    prepare(sql: string): Statement;
-    export(): Uint8Array;
-  }
+  export type SqlValue = number | string | Uint8Array | null;
 
-  class Statement {
-    bind(params: unknown[]): this;
+  export class Statement {
+    bind(params?: SqlValue[] | Record<string, SqlValue>): boolean;
     step(): boolean;
-    get(): Record<string, unknown>;
-    reset(): this;
-    free(): void;
+    get(params?: SqlValue[]): SqlValue[];
+    getAsObject(params?: SqlValue[]): Record<string, SqlValue>;
+    reset(): void;
+    freemem(): void;
+    free(): boolean;
   }
 
-  function initSqlJs(opts?: { locateFile?: (file: string) => string }): Promise<{
+  export class Database {
+    constructor(data?: ArrayLike<number> | Buffer | null);
+    run(sql: string, params?: SqlValue[]): Database;
+    exec(sql: string): { columns: string[]; values: SqlValue[][] }[];
+    prepare(sql: string, params?: SqlValue[]): Statement;
+    export(): Uint8Array;
+    close(): void;
+  }
+
+  export interface SqlJsStatic {
     Database: typeof Database;
     Statement: typeof Statement;
-  }>;
+  }
+
+  function initSqlJs(config?: {
+    locateFile?: (file: string, prefix?: string) => string;
+  }): Promise<SqlJsStatic>;
 
   export default initSqlJs;
-  export { Database, Statement };
 }

@@ -1,8 +1,75 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { BANGALORE_AREAS } from '@/lib/mockData';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
+}
+
+export function toDate(date: Date | string | null | undefined): Date {
+  if (!date) return new Date();
+  if (date instanceof Date) {
+    return Number.isNaN(date.getTime()) ? new Date() : date;
+  }
+  const parsed = new Date(date);
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+export function toLocalDateInputValue(date: Date | string | null | undefined): string {
+  const d = toDate(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function toLocalTimeInputValue(date: Date | string | null | undefined): string {
+  const d = toDate(date);
+  const hours = String(d.getHours()).padStart(2, '0');
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+export function parseLocalDate(dateStr: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return toDate(dateStr);
+  const [, y, m, d] = match;
+  return new Date(Number(y), Number(m) - 1, Number(d), 0, 0, 0, 0);
+}
+
+export function parseLocalTime(timeStr: string, baseDate?: Date | string): Date {
+  const base = baseDate ? toDate(baseDate) : new Date();
+  const match = /^(\d{1,2}):(\d{2})$/.exec(timeStr);
+  if (!match) return base;
+  const [, h, m] = match;
+  const result = new Date(base);
+  result.setHours(Number(h), Number(m), 0, 0);
+  return result;
+}
+
+export function combineLocalDateAndTime(date: Date | string, time: Date | string): Date {
+  const d = toDate(date);
+  const t = toDate(time);
+  return new Date(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate(),
+    t.getHours(),
+    t.getMinutes(),
+    0,
+    0
+  );
+}
+
+export function resolveLocationCoords(locationQuery: string): [number, number] | null {
+  const normalized = locationQuery.trim().toLowerCase();
+  if (!normalized) return null;
+  for (const [area, coords] of Object.entries(BANGALORE_AREAS)) {
+    if (normalized.includes(area) || area.includes(normalized)) {
+      return coords;
+    }
+  }
+  return null;
 }
 
 export function formatCurrency(amount: number): string {
@@ -15,7 +82,7 @@ export function formatCurrency(amount: number): string {
 }
 
 export function formatDate(date: Date | string): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
+  const d = toDate(date);
   return d.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
@@ -24,7 +91,7 @@ export function formatDate(date: Date | string): string {
 }
 
 export function formatTime(date: Date | string): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
+  const d = toDate(date);
   return d.toLocaleTimeString('en-IN', {
     hour: '2-digit',
     minute: '2-digit',

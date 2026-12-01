@@ -29,6 +29,7 @@ export type Amenity = 'ev_charging' | 'covered' | 'security' | 'washroom';
 
 export interface Booking {
   id: string;
+  userId?: string;
   spaceId: string;
   spaceName: string;
   vehicleNumber: string;
@@ -71,6 +72,7 @@ export interface Filters {
   evCharging: boolean;
   covered: boolean;
   security: boolean;
+  washroom: boolean;
 }
 
 export interface MLPrediction {
@@ -88,4 +90,19 @@ export interface AnalyticsData {
   dailyRevenue: { date: string; revenue: number }[];
   vehicleDistribution: { type: string; count: number }[];
   occupancyRate: { date: string; rate: number }[];
+}
+
+export interface SavedPaymentMethod {
+  id: string;
+  type: PaymentMethod;
+  details: string;
+  last4: string;
+}
+
+export interface NotificationPreferences {
+  emailBookings: boolean;
+  smsBookings: boolean;
+  push: boolean;
+  promotions: boolean;
+  weeklyDigest: boolean;
 }

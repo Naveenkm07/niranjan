@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import { ReactNode } from 'react';
+import { CheckCircle2, Clock, XCircle, CircleDot } from 'lucide-react';
 
 interface BadgeProps {
   children: ReactNode;
@@ -9,6 +10,7 @@ interface BadgeProps {
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   dot?: boolean;
+  pulse?: boolean;
   icon?: ReactNode;
 }
 
@@ -18,27 +20,28 @@ export function Badge({
   size = 'md',
   className,
   dot = false,
+  pulse = false,
   icon,
 }: BadgeProps) {
   const variants = {
-    default: 'bg-gray-100 text-gray-700',
-    success: 'bg-green-50 text-green-700',
-    warning: 'bg-amber-50 text-amber-700',
-    danger: 'bg-red-50 text-red-700',
-    info: 'bg-blue-50 text-blue-700',
-    outline: 'bg-transparent border border-gray-300 text-gray-700',
+    default: 'bg-slate-100 text-slate-700 border border-slate-200/70',
+    success: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
+    warning: 'bg-amber-50 text-amber-700 border border-amber-200/80',
+    danger: 'bg-rose-50 text-rose-700 border border-rose-200/80',
+    info: 'bg-blue-50 text-blue-700 border border-blue-200/80',
+    outline: 'bg-white/95 border border-slate-200 text-slate-700',
   };
 
   const sizes = {
     sm: 'px-2 py-0.5 text-xs gap-1',
-    md: 'px-2.5 py-1 text-sm gap-1.5',
-    lg: 'px-3 py-1.5 text-base gap-2',
+    md: 'px-2.5 py-1 text-xs gap-1.5',
+    lg: 'px-3 py-1.5 text-sm gap-2',
   };
 
   return (
     <span
       className={cn(
-        'inline-flex items-center font-medium rounded-full',
+        'inline-flex items-center font-medium rounded-full tabular-nums',
         variants[variant],
         sizes[size],
         className
@@ -48,12 +51,13 @@ export function Badge({
         <span
           className={cn(
             'w-1.5 h-1.5 rounded-full flex-shrink-0',
-            variant === 'success' && 'bg-green-500',
+            pulse && 'animate-pulse',
+            variant === 'success' && 'bg-emerald-500',
             variant === 'warning' && 'bg-amber-500',
-            variant === 'danger' && 'bg-red-500',
+            variant === 'danger' && 'bg-rose-500',
             variant === 'info' && 'bg-blue-500',
-            variant === 'default' && 'bg-gray-500',
-            variant === 'outline' && 'bg-gray-500'
+            variant === 'default' && 'bg-slate-500',
+            variant === 'outline' && 'bg-slate-500'
           )}
         />
       )}
@@ -70,16 +74,36 @@ interface StatusBadgeProps {
 
 export function StatusBadge({ status, size = 'md' }: StatusBadgeProps) {
   const configs = {
-    confirmed: { label: 'Confirmed', variant: 'success' as const, icon: '✅' },
-    active: { label: 'Active', variant: 'info' as const, icon: '🟢' },
-    completed: { label: 'Completed', variant: 'default' as const, icon: '✅' },
-    cancelled: { label: 'Cancelled', variant: 'danger' as const, icon: '❌' },
-    pending: { label: 'Pending', variant: 'warning' as const, icon: '⏳' },
+    confirmed: {
+      label: 'Confirmed',
+      variant: 'info' as const,
+      icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+    },
+    active: {
+      label: 'Active Now',
+      variant: 'success' as const,
+      icon: <CircleDot className="w-3.5 h-3.5 animate-pulse" />,
+    },
+    completed: {
+      label: 'Completed',
+      variant: 'default' as const,
+      icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+    },
+    cancelled: {
+      label: 'Cancelled',
+      variant: 'danger' as const,
+      icon: <XCircle className="w-3.5 h-3.5" />,
+    },
+    pending: {
+      label: 'Pending',
+      variant: 'warning' as const,
+      icon: <Clock className="w-3.5 h-3.5" />,
+    },
   };
 
   const config = configs[status];
   return (
-    <Badge variant={config.variant} size={size} dot icon={config.icon}>
+    <Badge variant={config.variant} size={size} icon={config.icon}>
       {config.label}
     </Badge>
   );
@@ -97,26 +121,25 @@ export function AvailabilityBadge({
   showIcon = true,
 }: AvailabilityBadgeProps) {
   let variant: 'success' | 'warning' | 'danger' = 'success';
-  let icon = '🟢';
-  let label = 'Available';
+  let label = 'High';
 
   if (percentage > 50) {
     variant = 'success';
-    icon = '🟢';
-    label = 'High Availability';
+    label = 'Available';
   } else if (percentage > 20) {
     variant = 'warning';
-    icon = '🟡';
-    label = 'Medium Availability';
+    label = 'Filling Fast';
+  } else if (percentage > 0) {
+    variant = 'danger';
+    label = 'Few Left';
   } else {
     variant = 'danger';
-    icon = '🔴';
-    label = 'Low Availability';
+    label = 'Full';
   }
 
   return (
-    <Badge variant={variant} size={size} dot={!showIcon} icon={showIcon ? icon : undefined}>
-      {showIcon ? `${icon} ${percentage}%` : `${percentage}% ${label}`}
+    <Badge variant={variant} size={size} dot pulse={percentage > 0}>
+      {showIcon ? `${percentage}% Free` : `${percentage}% ${label}`}
     </Badge>
   );
 }

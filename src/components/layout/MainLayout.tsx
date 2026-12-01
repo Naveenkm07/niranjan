@@ -1,6 +1,8 @@
 'use client';
 
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { ToasterComponent } from '@/components/ui/Toast';
@@ -73,6 +75,15 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ children, title, description }: AuthLayoutProps) {
+  const [year, setYear] = useState(2026);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      setYear(new Date().getFullYear());
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-md">
@@ -93,13 +104,10 @@ export function AuthLayout({ children, title, description }: AuthLayoutProps) {
           {children}
         </div>
         <p className="mt-6 text-center text-sm text-gray-500">
-          © {new Date().getFullYear()} Parking Space Finder
+          © {year} Parking Space Finder
         </p>
       </div>
       <ToasterComponent />
     </div>
   );
 }
-
-import Link from 'next/link';
-import { cn } from '@/lib/utils';

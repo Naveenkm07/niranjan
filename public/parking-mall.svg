@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <linearGradient id="bg-mall" x1="0" y1="0" x2="800" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="floor-mall" x1="0" y1="320" x2="0" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg-mall)"/>
+  <circle cx="670" cy="110" r="140" fill="#60a5fa" opacity="0.12"/>
+  <circle cx="130" cy="90" r="100" fill="#38bdf8" opacity="0.1"/>
+  <path d="M0 340 L800 340 L800 500 L0 500 Z" fill="url(#floor-mall)"/>
+  <g opacity="0.16" stroke="#93c5fd" stroke-width="1.5">
+    <line x1="120" y1="340" x2="40" y2="500"/>
+    <line x1="260" y1="340" x2="210" y2="500"/>
+    <line x1="400" y1="340" x2="400" y2="500"/>
+    <line x1="540" y1="340" x2="590" y2="500"/>
+    <line x1="680" y1="340" x2="760" y2="500"/>
+  </g>
+  <rect x="90" y="130" width="620" height="210" rx="18" fill="#1e293b" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="2"/>
+  <rect x="120" y="160" width="120" height="150" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-opacity="0.4"/>
+  <rect x="265" y="160" width="120" height="150" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-opacity="0.4"/>
+  <rect x="415" y="160" width="120" height="150" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-opacity="0.4"/>
+  <rect x="560" y="160" width="120" height="150" rx="10" fill="#0f172a" stroke="#22c55e" stroke-opacity="0.6"/>
+  <circle cx="180" cy="185" r="8" fill="#ef4444"/>
+  <circle cx="325" cy="185" r="8" fill="#ef4444"/>
+  <circle cx="475" cy="185" r="8" fill="#22c55e"/>
+  <circle cx="620" cy="185" r="8" fill="#22c55e"/>
+  <rect x="145" y="230" width="70" height="44" rx="10" fill="#3b82f6"/>
+  <rect x="155" y="218" width="50" height="20" rx="6" fill="#60a5fa"/>
+  <rect x="290" y="230" width="70" height="44" rx="10" fill="#64748b"/>
+  <rect x="300" y="218" width="50" height="20" rx="6" fill="#94a3b8"/>
+  <g transform="translate(475, 245)">
+    <rect x="-26" y="-26" width="52" height="52" rx="12" fill="#22c55e" fill-opacity="0.18" stroke="#4ade80" stroke-width="2"/>
+    <text x="0" y="9" text-anchor="middle" fill="#86efac" font-family="system-ui, sans-serif" font-size="26" font-weight="700">P</text>
+  </g>
+  <g transform="translate(620, 245)">
+    <rect x="-26" y="-26" width="52" height="52" rx="12" fill="#22c55e" fill-opacity="0.18" stroke="#4ade80" stroke-width="2"/>
+    <text x="0" y="9" text-anchor="middle" fill="#86efac" font-family="system-ui, sans-serif" font-size="26" font-weight="700">P</text>
+  </g>
+  <rect x="285" y="74" width="230" height="40" rx="20" fill="#0f172a" stroke="#60a5fa" stroke-opacity="0.5"/>
+  <text x="400" y="99" text-anchor="middle" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="1.2">MULTI-LEVEL MALL PARKING</text>
+</svg>

@@ -1,7 +1,7 @@
 'use client';
 
 import { Toaster, toast, ToastOptions } from 'react-hot-toast';
-import { CheckCircle, AlertCircle, Info, X } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 
 const toastOptions: ToastOptions = {
   duration: 4000,

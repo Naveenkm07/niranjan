@@ -65,10 +65,10 @@ export function Modal({
         onClick={closeOnOverlayClick ? onClose : undefined}
         aria-hidden="true"
       />
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
         <div
           className={cn(
-            'w-full bg-white rounded-2xl shadow-2xl',
+            'w-full bg-white rounded-2xl shadow-2xl max-h-[90vh] flex flex-col my-auto',
             'animate-in fade-in zoom-in-95 duration-200',
             sizes[size],
             className
@@ -79,7 +79,7 @@ export function Modal({
           aria-describedby={description ? 'modal-description' : undefined}
         >
           {(title || showCloseButton) && (
-            <div className="flex items-start justify-between p-6 border-b border-gray-100">
+            <div className="flex items-start justify-between p-6 border-b border-gray-100 flex-shrink-0">
               <div>
                 {title && (
                   <h2 id="modal-title" className="text-xl font-bold text-gray-900">
@@ -103,7 +103,7 @@ export function Modal({
               )}
             </div>
           )}
-          <div className="p-6">{children}</div>
+          <div className="p-6 overflow-y-auto">{children}</div>
         </div>
       </div>
     </Fragment>

@@ -4,12 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Mail, Lock, Eye, EyeOff, User, Building2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AuthLayout } from '@/components/layout/MainLayout';
 import { useAppStore } from '@/lib/store';
 import { showToast } from '@/components/ui/Toast';
+import { loginWithSql } from '@/app/actions';
+import { MOCK_OWNER, MOCK_USER } from '@/lib/mockData';
 
 export function LoginPageContent() {
   const router = useRouter();
@@ -32,6 +33,10 @@ export function LoginPageContent() {
       setErrors({ email: 'Email is required' });
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrors({ email: 'Enter a valid email address' });
+      return;
+    }
     if (!password) {
       setErrors({ password: 'Password is required' });
       return;
@@ -39,21 +44,21 @@ export function LoginPageContent() {
 
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      const mockUser = {
-        id: 'USR001',
-        name: email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1),
-        email,
-        phone: '+91 9876543210',
-        type: 'user' as const,
-      };
-      
-      login(mockUser);
-      showToast('Welcome back!', 'success');
-      router.push(callbackUrl);
+      const result = await loginWithSql(email, password);
+      if (result.error || !result.user) {
+        setErrors({ form: result.error || 'Invalid credentials' });
+        showToast(result.error || 'Login failed', 'error');
+        return;
+      }
+
+      login(result.user);
+      setUserType(result.user.type);
+      showToast(`Welcome back, ${result.user.name}!`, 'success');
+      router.push(
+        callbackUrl !== '/' ? callbackUrl : result.user.type === 'owner' ? '/owner' : '/'
+      );
       router.refresh();
-    } catch (error) {
+    } catch {
       setErrors({ form: 'Login failed. Please try again.' });
       showToast('Login failed', 'error');
     } finally {
@@ -62,10 +67,7 @@ export function LoginPageContent() {
   };
 
   return (
-    <AuthLayout
-      title="Welcome Back"
-      description="Sign in to your account to continue"
-    >
+    <AuthLayout title="Welcome Back" description="Sign in to your account to continue">
       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         {errors.form && (
           <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
@@ -97,7 +99,7 @@ export function LoginPageContent() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-gray-400 hover:text-gray-600 pointer-events-auto"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -127,75 +129,44 @@ export function LoginPageContent() {
         </Button>
       </form>
 
-      <div className="relative my-6">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-gray-200" />
-        </div>
-        <div className="relative flex justify-center text-sm">
-          <span className="px-4 bg-white text-gray-500">Or continue with</span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" type="button" leftIcon={<Mail className="w-4 h-4" />}>
-          Google
-        </Button>
-        <Button variant="outline" type="button" leftIcon={<User className="w-4 h-4" />}>
-          Apple
-        </Button>
-      </div>
-
-      <div className="mt-8">
-        <Link href="/signup?type=user">
-          <Button variant="ghost" className="w-full">
-            Don't have an account? Sign Up
-          </Button>
-        </Link>
-      </div>
-
       <div className="mt-6 space-y-3">
-        <p className="text-center text-sm text-gray-500">Quick Demo Access</p>
+        <p className="text-center text-sm text-gray-500">Quick Demo Access (password: password123)</p>
         <div className="grid grid-cols-2 gap-3">
           <Button
+            type="button"
             variant="outline"
             leftIcon={<User className="w-4 h-4" />}
             onClick={() => {
-              const demoUser = {
-                id: 'USR001',
-                name: 'Demo User',
-                email: 'user@demo.com',
-                phone: '+91 9876543210',
-                type: 'user' as const,
-              };
-              login(demoUser);
+              login(MOCK_USER);
+              setUserType('user');
               showToast('Logged in as Demo User', 'success');
-              router.push('/');
+              router.push(callbackUrl);
               router.refresh();
             }}
           >
-            Login as User
+            Demo User
           </Button>
           <Button
+            type="button"
             variant="outline"
             leftIcon={<Building2 className="w-4 h-4" />}
             onClick={() => {
-              const demoOwner = {
-                id: 'OWN001',
-                name: 'Demo Owner',
-                email: 'owner@demo.com',
-                phone: '+91 9876543210',
-                type: 'owner' as const,
-              };
-              login(demoOwner);
+              login(MOCK_OWNER);
               setUserType('owner');
               showToast('Logged in as Demo Owner', 'success');
               router.push('/owner');
               router.refresh();
             }}
           >
-            Login as Owner
+            Demo Owner
           </Button>
         </div>
+      </div>
+
+      <div className="mt-6 text-center">
+        <Link href="/signup?type=user" className="text-sm font-medium text-blue-600 hover:text-blue-700">
+          Don&apos;t have an account? Sign Up
+        </Link>
       </div>
     </AuthLayout>
   );
